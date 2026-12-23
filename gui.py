@@ -402,8 +402,50 @@ def run():
         if found.empty():
             return root.after(500, offer_update)
         new = found.get()
-        if new and messagebox.askyesno('Votri Valley Books', f'Đã có bản mới {new[0]}. Mở trang tải về?'):
-            webbrowser.open(new[1])
+        if not new:
+            return
+        if not capnhat.can_self_update(ocr_sach.APP, new):
+            if messagebox.askyesno('Votri Valley Books', f'Đã có bản mới {new["tag"]}. Mở trang tải về?'):
+                webbrowser.open(new['page'])
+            return
+        if messagebox.askyesno('Votri Valley Books',
+                               f'Đã có bản mới {new["tag"]}. Cập nhật ngay? App sẽ tự khởi động lại.'):
+            install(new)
+
+    def install(new):
+        d = dialog('Đang cập nhật', 170)
+        d.protocol('WM_DELETE_WINDOW', lambda: None)
+        bar = ctk.CTkProgressBar(d, height=16, progress_color=GREEN, fg_color=BG)
+        bar.set(0)
+        bar.pack(fill='x', padx=24, pady=20)
+        q = queue.Queue()
+
+        def work():
+            try:
+                q.put(('done', capnhat.download(new, lambda v: q.put(('progress', v)))))
+            except Exception as ex:
+                traceback.print_exc()
+                q.put(('error', str(ex)))
+
+        def poll():
+            while not q.empty():
+                kind, got = q.get()
+                if kind == 'progress':
+                    bar.set(got)
+                    continue
+                if kind == 'error':
+                    d.destroy()
+                    return messagebox.showerror('Votri Valley Books', f'Không cập nhật được: {got}')
+                if str(scan_area[2].cget('state')) == 'disabled' or str(join_area[2].cget('state')) == 'disabled':
+                    d.destroy()
+                    return messagebox.showinfo('Votri Valley Books',
+                                               'Đang xử lý sách. Hãy mở lại app sau để cập nhật.')
+                capnhat.apply(got, ocr_sach.APP, os.getpid())
+                return root.destroy()
+            root.after(200, poll)
+
+        threading.Thread(target=work, daemon=True).start()
+        poll()
 
     offer_update()
     root.mainloop()

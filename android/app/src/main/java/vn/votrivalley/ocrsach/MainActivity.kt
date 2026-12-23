@@ -3,6 +3,9 @@ package vn.votrivalley.ocrsach
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.DownloadManager
+import android.app.PendingIntent
+import android.content.pm.PackageInstaller
+import android.os.Build
 import android.content.ContentValues
 import android.content.Intent
 import android.content.res.ColorStateList
@@ -39,6 +42,7 @@ private const val PICK_MERGE = 3
 private const val PICK_OUTPUT = 4
 
 private const val REPO = "ronvotri/book-votrivalley"
+private const val INSTALL = "vn.votrivalley.ocrsach.INSTALL"
 private val BG = Color.parseColor("#F5E8DA")
 private val CARD = Color.parseColor("#FDF6EC")
 private val FIELD = Color.parseColor("#E9EBD5")
@@ -249,24 +253,67 @@ class MainActivity : Activity() {
 
     /** Hỏi GitHub xem có bản phát hành mới hơn không; lỗi mạng thì bỏ qua. */
     private fun checkUpdate() = thread {
-        val tag = try {
+        val release = try {
             val url = URL("https://api.github.com/repos/$REPO/releases/latest")
             val connection = url.openConnection().apply { connectTimeout = 6000; readTimeout = 6000 }
-            JSONObject(connection.getInputStream().bufferedReader().use { it.readText() }).getString("tag_name")
+            JSONObject(connection.getInputStream().bufferedReader().use { it.readText() })
         } catch (e: Exception) {
             return@thread
         }
+        val tag = release.optString("tag_name")
         val current = packageManager.getPackageInfo(packageName, 0).versionName ?: return@thread
         if (!isNewer(tag, current)) return@thread
+        val assets = release.optJSONArray("assets") ?: return@thread
+        val apk = (0 until assets.length()).map { assets.getJSONObject(it) }
+            .firstOrNull { it.getString("name").endsWith(".apk") }?.getString("browser_download_url") ?: return@thread
         runOnUiThread {
             if (isFinishing) return@runOnUiThread
-            AlertDialog.Builder(this).setTitle("Đã có bản mới $tag").setMessage("Mở trang tải về?")
-                .setPositiveButton("Tải về") { _, _ ->
-                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/$REPO/releases/latest")))
-                }.setNegativeButton("Để sau", null).show()
+            AlertDialog.Builder(this).setTitle("Đã có bản mới $tag").setMessage("Tải về và cài ngay?")
+                .setPositiveButton("Cập nhật") { _, _ -> update(apk) }.setNegativeButton("Để sau", null).show()
         }
     }
 
+    /** Tải APK rồi đưa cho Android cài; người dùng vẫn phải bấm xác nhận. */
+    private fun update(address: String) {
+        if (busy) return toast("Đang xử lý sách, hãy cập nhật sau.")
+        toast("Đang tải bản mới...")
+        thread {
+            try {
+                val installer = packageManager.packageInstaller
+                val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
+                params.setAppPackageName(packageName)
+                val id = installer.createSession(params)
+                installer.openSession(id).use { session ->
+                    URL(address).openStream().use { input ->
+                        session.openWrite("app.apk", 0, -1).use { output ->
+                            input.copyTo(output)
+                            session.fsync(output)
+                        }
+                    }
+                    val back = Intent(this, MainActivity::class.java).setAction(INSTALL)
+                    val flags = PendingIntent.FLAG_UPDATE_CURRENT or
+                        (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
+                    session.commit(PendingIntent.getActivity(this, 0, back, flags).intentSender)
+                }
+            } catch (e: Exception) {
+                runOnUiThread { toast("Không cập nhật được: ${e.message}") }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.action != INSTALL) return
+        when (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
+            PackageInstaller.STATUS_PENDING_USER_ACTION -> {
+                @Suppress("DEPRECATION")
+                val confirm = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
+                if (confirm != null) startActivity(confirm)
+            }
+            PackageInstaller.STATUS_SUCCESS -> toast("Đã cập nhật.")
+            else -> toast("Chưa cài được. Nếu báo xung đột, hãy gỡ app rồi cài bản mới.")
+        }
+    }
     private fun headIcon(symbol: String, description: String, onClick: () -> Unit) = text(symbol, 28f).apply {
         gravity = Gravity.CENTER
         contentDescription = description

@@ -45,7 +45,14 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.10.2' }
       - name: Dựng APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/votri.p12"
+            export KEYSTORE_FILE="$RUNNER_TEMP/votri.p12"
+          fi
           mkdir -p android/app/src/main/assets/tessdata
           curl -sSfL -o android/app/src/main/assets/tessdata/vie.traineddata https://github.com/tesseract-ocr/tessdata_fast/raw/main/vie.traineddata
           cd android && gradle --no-daemon testDebugUnitTest assembleDebug

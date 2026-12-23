@@ -10,9 +10,18 @@ android {
         applicationId = "vn.votrivalley.ocrsach"
         minSdk = 29
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+    val keystore = System.getenv("KEYSTORE_FILE")
+    if (!keystore.isNullOrEmpty()) {
+        signingConfigs.getByName("debug") {
+            storeFile = file(keystore)
+            storePassword = System.getenv("KEYSTORE_PASSWORD")
+            keyAlias = "votri"
+            keyPassword = System.getenv("KEYSTORE_PASSWORD")
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
