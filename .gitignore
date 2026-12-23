@@ -1,0 +1,11 @@
+# chỉ giữ mã nguồn: bỏ bản đóng gói, dữ liệu OCR, sách và kết quả
+OCR Sach*/
+tessdata/
+__pycache__/
+build/
+dist/
+*.spec
+*.pdf
+*.epub
+*.txt
+!requirements.txt
