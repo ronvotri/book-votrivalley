@@ -49,6 +49,9 @@ jobs:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
+          for v in KEYSTORE_BASE64 KEYSTORE_PASSWORD; do
+            [ -n "${!v}" ] || { echo "::error::Thiếu secret $v (Settings > Secrets and variables > Actions > Repository secrets)"; exit 1; }
+          done
           if [ -n "$KEYSTORE_BASE64" ]; then
             echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/votri.p12"
             export KEYSTORE_FILE="$RUNNER_TEMP/votri.p12"
@@ -60,7 +63,7 @@ jobs:
       - name: Kiểm tra chữ ký APK
         run: |
           "$(ls $ANDROID_HOME/build-tools/*/apksigner | tail -1)" verify --print-certs VotriValleyBooks-Android.apk | tee chuky.txt
-          grep -qi 34ac17d16936da0b1520d2a6fdce5e3d5340467585f10fb54743f2e2708dfd50 chuky.txt || { echo "::error::APK không được ký bằng khóa phát hành"; exit 1; }
+          grep -qi 34ac17d16936da0b1520d2a6fdce5e3d5340467585f10fb54743f2e2708dfd50 chuky.txt || { echo "::error::APK không được ký bằng khóa phát hành. $(grep -i 'SHA-256' chuky.txt | head -1)"; exit 1; }
       - uses: actions/upload-artifact@v4
         with: { name: android, path: VotriValleyBooks-Android.apk }
   release:
