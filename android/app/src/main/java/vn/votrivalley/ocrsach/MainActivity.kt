@@ -147,7 +147,7 @@ class MainActivity : Activity() {
         head.put(headIcon("⚙", "Cài đặt") { showSettings() }, 44, 44)
         card.put(head)
         val title = row()
-        title.put(text("OCR Sách", 32f, true), -2)
+        title.put(text("Votri Valley Books", 25f, true), -2)
         title.put(ImageView(this).apply { setImageResource(R.drawable.cat); adjustViewBounds = true }, -2, 62, left = 10)
         card.put(title, top = 6)
 

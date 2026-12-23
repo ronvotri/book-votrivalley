@@ -1,4 +1,4 @@
-# OCR Sách
+# Votri Valley Books
 
 App Windows chuyển sách scan (EPUB ảnh, PDF, thư mục ảnh) thành TXT / EPUB và ghép nhiều file EPUB, TXT, PDF.
 OCR chạy ngay trên máy bằng [Tesseract](https://github.com/tesseract-ocr/tesseract), không gửi sách đi đâu.
@@ -18,7 +18,7 @@ OCR chạy ngay trên máy bằng [Tesseract](https://github.com/tesseract-ocr/t
 ## Đóng gói thành .exe
 ```
 pip install pyinstaller
-pyinstaller --windowed --onedir --name "OCR Sach" --icon icon.ico --collect-all customtkinter --collect-all pypdfium2 --collect-all pypdfium2_raw --hidden-import gui ocr_sach.py
+pyinstaller --windowed --onedir --name "Votri Valley Books" --icon icon.ico --collect-all customtkinter --collect-all pypdfium2 --collect-all pypdfium2_raw --add-data "assets;assets" --hidden-import gui ocr_sach.py
 ```
 Sau đó chép `icon.ico`, `tessdata/` và thư mục Tesseract (đặt tên `tesseract/`) vào cạnh file `.exe`.
 

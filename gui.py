@@ -63,7 +63,7 @@ def glyph(kind, size=26):
 def run():
     ctk.set_appearance_mode('light')
     root = ctk.CTk(fg_color=BG)
-    root.title('OCR Sách')
+    root.title('Votri Valley Books')
     root.geometry('940x700')
     root.minsize(880, 660)
     icon = ocr_sach.APP / 'icon.ico'
@@ -151,7 +151,7 @@ def run():
         soft(row, 'Đổi thư mục', choose_out, width=140).pack(side='left', padx=(0, 10))
 
         def clear():
-            if messagebox.askyesno('OCR Sách', 'Xóa danh sách lịch sử? (File đã tạo vẫn còn nguyên.)', parent=d):
+            if messagebox.askyesno('Votri Valley Books', 'Xóa danh sách lịch sử? (File đã tạo vẫn còn nguyên.)', parent=d):
                 data['history'] = []
                 save_data(data)
 
@@ -170,7 +170,7 @@ def run():
     icon_button(icons, 'gear', show_settings).pack(side='left', padx=4)
     title = ctk.CTkFrame(card, fg_color='transparent')
     title.grid(row=1, column=0, sticky='ew', padx=36)
-    ctk.CTkLabel(title, text='OCR Sách', font=font(34, 'bold'), text_color=INK).pack(side='left')
+    ctk.CTkLabel(title, text='Votri Valley Books', font=font(32, 'bold'), text_color=INK).pack(side='left')
     ctk.CTkLabel(title, text='', image=picture('cat', 66)).pack(side='left', padx=10)
 
     pages = {}
@@ -259,12 +259,12 @@ def run():
                 go.configure(state='normal')
                 if kind == 'error':
                     status.set('Có lỗi')
-                    return messagebox.showerror('OCR Sách', got)
+                    return messagebox.showerror('Votri Valley Books', got)
                 results, notes = got
                 status.set('Xong rồi!')
                 value(1)
                 outputs_done(results)
-                return messagebox.showinfo('OCR Sách', 'Đã lưu:\n' + '\n'.join(p.name for p in results)
+                return messagebox.showinfo('Votri Valley Books', 'Đã lưu:\n' + '\n'.join(p.name for p in results)
                                            + ('\n\nLưu ý:\n' + '\n'.join(notes[:15]) if notes else ''))
             root.after(150, poll)
 
@@ -318,7 +318,7 @@ def run():
 
     def start():
         if not src[0] or not (txt.get() or epub.get()):
-            return messagebox.showwarning('OCR Sách', 'Hãy chọn sách và ít nhất một định dạng.')
+            return messagebox.showwarning('Votri Valley Books', 'Hãy chọn sách và ít nhất một định dạng.')
         args = (src[0], out.get(), txt.get(), epub.get())
         start_job(scan_area, lambda progress: ocr_sach.convert(*args, progress=progress), remember)
 
@@ -382,7 +382,7 @@ def run():
     def jstart():
         formats = [k for k, v in jfmt.items() if v.get()]
         if len(files) < 2 or not formats:
-            return messagebox.showwarning('OCR Sách', 'Cần ít nhất 2 file và một định dạng.')
+            return messagebox.showwarning('Votri Valley Books', 'Cần ít nhất 2 file và một định dạng.')
         args = (list(files), out.get(), name.get(), formats)
         start_job(join_area, lambda progress: ghep.merge(*args, progress=progress), remember)
 
