@@ -54,6 +54,10 @@ jobs:
           done
           if [ -n "$KEYSTORE_BASE64" ]; then
             clean=$(printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]')
+            # bỏ chữ thừa dính vào lúc dán: khóa bắt đầu bằng MII, dài 3496; mật khẩu là 48 ký tự hex
+            if [[ "$clean" == *MII* ]]; then clean="MII${clean#*MII}"; clean="${clean:0:3496}"; fi
+            found=$(printf '%s' "$KEYSTORE_PASSWORD" | tr -d '[:space:]' | grep -oE '[0-9a-f]{48}' | head -1 || true)
+            if [ -n "$found" ]; then export KEYSTORE_PASSWORD="$found"; fi
             if ! printf '%s' "$clean" | base64 -d > "$RUNNER_TEMP/votri.p12" 2>/dev/null; then
               start=khong; [[ "$clean" == MII* ]] && start=co
               echo "::error::KEYSTORE_BASE64 sai: dai ${#clean} ky tu (dung la 3496), bat dau bang MII: $start"; exit 1
