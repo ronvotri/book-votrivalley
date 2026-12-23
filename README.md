@@ -31,3 +31,6 @@ Bản Android dọn bố cục đơn giản hơn bản Windows, và không xuấ
 
 ## Hình ảnh
 Logo Votri Valley và hình mèo trong `assets/` thuộc về chủ repo.
+
+## Bản web
+Mã ở `web/`, đăng tại https://ronvotri.github.io/book-votrivalley/ (nhánh `gh-pages`).
