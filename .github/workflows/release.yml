@@ -57,6 +57,10 @@ jobs:
           curl -sSfL -o android/app/src/main/assets/tessdata/vie.traineddata https://github.com/tesseract-ocr/tessdata_fast/raw/main/vie.traineddata
           cd android && gradle --no-daemon testDebugUnitTest assembleDebug
           cp app/build/outputs/apk/debug/app-debug.apk ../VotriValleyBooks-Android.apk
+      - name: Kiểm tra chữ ký APK
+        run: |
+          "$(ls $ANDROID_HOME/build-tools/*/apksigner | tail -1)" verify --print-certs VotriValleyBooks-Android.apk | tee chuky.txt
+          grep -qi 34ac17d16936da0b1520d2a6fdce5e3d5340467585f10fb54743f2e2708dfd50 chuky.txt || { echo "::error::APK không được ký bằng khóa phát hành"; exit 1; }
       - uses: actions/upload-artifact@v4
         with: { name: android, path: VotriValleyBooks-Android.apk }
   release:
@@ -75,5 +79,10 @@ jobs:
           **Android 10 trở lên:** tải `VotriValleyBooks-Android.apk` và cho phép cài từ nguồn ngoài. Khi cập nhật, có thể phải gỡ bản cũ trước.
 
           **Web:** https://ronvotri.github.io/book-votrivalley/
+
+          Dấu vân tay khóa ký APK (SHA-256): `34ac17d16936da0b1520d2a6fdce5e3d5340467585f10fb54743f2e2708dfd50`
           NOTES
+          # một lần: thay hai bản cũ (chỉ chạy tới đây khi cả hai bản đã dựng xong)
+          gh release delete v1.1 --cleanup-tag --yes --repo "$GITHUB_REPOSITORY"
+          gh release delete v1.0 --yes --repo "$GITHUB_REPOSITORY"
           gh release create "$GITHUB_REF_NAME" VotriValleyBooks-Windows.zip VotriValleyBooks-Android.apk --repo "$GITHUB_REPOSITORY" --title "Votri Valley Books $GITHUB_REF_NAME" --notes-file notes.md
