@@ -24,3 +24,10 @@ Sau đó chép `icon.ico`, `tessdata/` và thư mục Tesseract (đặt tên `te
 
 ## Giới hạn
 Chữ OCR vẫn có thể sai dấu; khung chữ và sơ đồ trong sách có thể bị vỡ bố cục.
+
+## Android
+Mã nguồn ở `android/`. GitHub Actions (tab **Actions**) dựng file APK sau mỗi lần đẩy code; tải ở mục **Artifacts** của lượt chạy.
+Bản Android dọn bố cục đơn giản hơn bản Windows, và không xuất PDF khi ghép.
+
+## Hình ảnh
+Logo Votri Valley và hình mèo trong `assets/` thuộc về chủ repo.

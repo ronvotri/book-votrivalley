@@ -9,3 +9,6 @@ dist/
 *.epub
 *.txt
 !requirements.txt
+android/.gradle/
+android/app/build/
+android/app/src/main/assets/

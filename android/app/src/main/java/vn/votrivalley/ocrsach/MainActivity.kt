@@ -1,0 +1,460 @@
+package vn.votrivalley.ocrsach
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.app.DownloadManager
+import android.content.ContentValues
+import android.content.Intent
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.net.Uri
+import android.os.Bundle
+import android.os.Environment
+import android.provider.DocumentsContract
+import android.provider.MediaStore
+import android.provider.OpenableColumns
+import android.view.Gravity
+import android.view.View
+import android.view.WindowManager
+import android.widget.CheckBox
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ProgressBar
+import android.widget.ScrollView
+import android.widget.TextView
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import kotlin.concurrent.thread
+
+private const val PICK_SCAN = 1
+private const val PICK_IMAGES = 2
+private const val PICK_MERGE = 3
+private const val PICK_OUTPUT = 4
+
+private val BG = Color.parseColor("#F5E8DA")
+private val CARD = Color.parseColor("#FDF6EC")
+private val FIELD = Color.parseColor("#E9EBD5")
+private val LINE = Color.parseColor("#EADCCB")
+private val SOFT = Color.parseColor("#F9F0E3")
+private val GREEN = Color.parseColor("#2F7A45")
+private val INK = Color.parseColor("#3B2A24")
+
+class MainActivity : Activity() {
+    private val prefs by lazy { getSharedPreferences("ocr", MODE_PRIVATE) }
+    private lateinit var chosen: TextView
+    private lateinit var place: TextView
+    private lateinit var list: TextView
+    private lateinit var status: TextView
+    private lateinit var percent: TextView
+    private lateinit var bar: ProgressBar
+    private lateinit var go: TextView
+    private lateinit var scanPage: LinearLayout
+    private lateinit var mergePage: LinearLayout
+    private lateinit var txt: CheckBox
+    private lateinit var epub: CheckBox
+    private val tabs = mutableListOf<TextView>()
+    private val queue = mutableListOf<Pair<String, Uri>>()
+    private var source: Uri? = null
+    private var sourceIsFolder = false
+    private var merging = false
+    private var busy = false
+
+    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+
+    private fun shape(color: Int, radius: Int, stroke: Int? = null) = GradientDrawable().apply {
+        cornerRadius = dp(radius).toFloat()
+        setColor(color)
+        if (stroke != null) setStroke(dp(1), stroke)
+    }
+
+    private fun column() = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+
+    private fun row() = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+
+    private fun LinearLayout.put(view: View, width: Int = -1, height: Int = -2, weight: Float = 0f, top: Int = 0,
+                                 left: Int = 0) {
+        val params = LinearLayout.LayoutParams(if (width > 0) dp(width) else width,
+            if (height > 0) dp(height) else height, weight)
+        params.topMargin = dp(top)
+        params.leftMargin = dp(left)
+        addView(view, params)
+    }
+
+    private fun text(value: String, size: Float = 16f, bold: Boolean = false, color: Int = INK) =
+        TextView(this).apply {
+            text = value
+            textSize = size
+            setTextColor(color)
+            if (bold) typeface = Typeface.DEFAULT_BOLD
+        }
+
+    private fun icon(res: Int, size: Int) = resources.getDrawable(res, theme).apply {
+        val h = dp(size)
+        setBounds(0, 0, h * intrinsicWidth / intrinsicHeight, h)
+    }
+
+    /** Ô chữ có biểu tượng, dùng cho ô đường dẫn và nút phụ. */
+    private fun chip(value: String, res: Int, color: Int, stroke: Int? = null, center: Boolean = false) =
+        text(value).apply {
+            gravity = if (center) Gravity.CENTER else Gravity.CENTER_VERTICAL
+            background = shape(color, 14, stroke)
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+            setCompoundDrawables(icon(res, 26), null, null, null)
+            compoundDrawablePadding = dp(12)
+            if (center) {
+                // giữ biểu tượng nằm sát chữ ở giữa nút
+                setPadding(dp(20), dp(12), dp(14), dp(12))
+            }
+        }
+
+    private fun link(value: String, onClick: () -> Unit) = text(value, 16f, true, GREEN).apply {
+        paintFlags = paintFlags or Paint.UNDERLINE_TEXT_FLAG
+        setPadding(0, dp(8), 0, dp(8))
+        setOnClickListener { onClick() }
+    }
+
+    private fun divider(parent: LinearLayout) =
+        parent.put(View(this).apply { setBackgroundColor(LINE) }, -1, 2, top = 18)
+
+    private fun check(value: String, key: String) = CheckBox(this).apply {
+        text = value
+        textSize = 16f
+        setTextColor(INK)
+        buttonTintList = ColorStateList.valueOf(GREEN)
+        isChecked = prefs.getBoolean(key, true)
+        setOnCheckedChangeListener { _, on -> prefs.edit().putBoolean(key, on).apply() }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.statusBarColor = BG
+        window.navigationBarColor = BG
+        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+        val card = column().apply {
+            background = shape(CARD, 28)
+            setPadding(dp(22), dp(20), dp(22), dp(24))
+        }
+
+        val head = row()
+        head.put(ImageView(this).apply { setImageResource(R.drawable.logo); adjustViewBounds = true }, -2, 62)
+        head.put(View(this), 0, 1, 1f)
+        head.put(headIcon("↺", "Lịch sử") { showHistory() }, 44, 44)
+        head.put(headIcon("⚙", "Cài đặt") { showSettings() }, 44, 44)
+        card.put(head)
+        val title = row()
+        title.put(text("OCR Sách", 32f, true), -2)
+        title.put(ImageView(this).apply { setImageResource(R.drawable.cat); adjustViewBounds = true }, -2, 62, left = 10)
+        card.put(title, top = 6)
+
+        val switcher = row().apply {
+            background = shape(FIELD, 14)
+            setPadding(dp(4), dp(4), dp(4), dp(4))
+        }
+        for ((i, name) in listOf("Chuyển sách", "Ghép file").withIndex()) {
+            val tab = text(name, 15f, true).apply { gravity = Gravity.CENTER; setOnClickListener { show(i == 1) } }
+            tabs.add(tab)
+            switcher.put(tab, 0, 38, 1f)
+        }
+        card.put(switcher, top = 10)
+
+        scanPage = column()
+        scanPage.put(text("Sách scan", 19f, true), top = 18)
+        chosen = chip("Chưa chọn sách", R.drawable.file, FIELD)
+        scanPage.put(chosen, top = 8)
+        val pickers = row()
+        pickers.put(chip("Chọn file", R.drawable.folder, SOFT, LINE, true)
+            .apply { setOnClickListener { pick(PICK_SCAN) } }, 0, -2, 1f)
+        pickers.put(chip("Thư mục ảnh", R.drawable.picture, SOFT, LINE, true)
+            .apply { setOnClickListener { pick(PICK_IMAGES) } }, 0, -2, 1f, left = 10)
+        scanPage.put(pickers, top = 10)
+        divider(scanPage)
+        card.put(scanPage)
+
+        mergePage = column()
+        mergePage.put(text("File cần ghép", 19f, true), top = 18)
+        list = text("Chưa có file. Thêm theo thứ tự muốn ghép.", 15f).apply {
+            background = shape(FIELD, 14)
+            setPadding(dp(16), dp(14), dp(16), dp(14))
+        }
+        mergePage.put(list, top = 8)
+        val edit = row()
+        edit.put(chip("Thêm file", R.drawable.folder, SOFT, LINE, true)
+            .apply { setOnClickListener { pick(PICK_MERGE) } }, 0, -2, 1f)
+        edit.put(chip("Xóa hết", R.drawable.file, SOFT, LINE, true)
+            .apply { setOnClickListener { if (!busy) { queue.clear(); showQueue() } } }, 0, -2, 1f, left = 10)
+        mergePage.put(edit, top = 10)
+        divider(mergePage)
+        card.put(mergePage)
+
+        card.put(text("Nơi lưu kết quả", 19f, true), top = 16)
+        val where = row()
+        place = text("").apply {
+            gravity = Gravity.CENTER_VERTICAL
+            compoundDrawablePadding = dp(12)
+            setCompoundDrawables(icon(R.drawable.folder, 26), null, null, null)
+        }
+        where.put(place, 0, -2, 1f)
+        where.put(link("Đổi thư mục") { pick(PICK_OUTPUT) }, -2)
+        card.put(where, top = 8)
+        showPlace()
+        divider(card)
+
+        card.put(text("Định dạng đầu ra", 19f, true), top = 16)
+        txt = check("Văn bản (.txt)", "txt")
+        epub = check("Sách điện tử (.epub)", "epub")
+        card.put(txt, -2, top = 6)
+        card.put(epub, -2)
+        divider(card)
+
+        val state = row()
+        status = text("Sẵn sàng")
+        percent = text("0%")
+        state.put(status, 0, -2, 1f)
+        state.put(percent, -2)
+        card.put(state, top = 16)
+        bar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal)
+        bar.progressTintList = ColorStateList.valueOf(GREEN)
+        bar.progressBackgroundTintList = ColorStateList.valueOf(LINE)
+        card.put(bar, -1, 18, top = 6)
+
+        go = text("", 20f, true, Color.WHITE).apply {
+            gravity = Gravity.CENTER
+            background = shape(GREEN, 18)
+            setOnClickListener { start() }
+        }
+        card.put(go, -1, 60, top = 22)
+        val open = link("Mở thư mục kết quả") { openOutput() }.apply { gravity = Gravity.CENTER }
+        card.put(open, top = 8)
+        show(false)
+
+        val root = column().apply { setPadding(dp(14), dp(14), dp(14), dp(14)) }
+        root.put(card)
+        setContentView(ScrollView(this).apply {
+            setBackgroundColor(BG)
+            addView(root)
+        })
+    }
+
+    private fun headIcon(symbol: String, description: String, onClick: () -> Unit) = text(symbol, 28f).apply {
+        gravity = Gravity.CENTER
+        contentDescription = description
+        setOnClickListener { onClick() }
+    }
+
+    private fun show(merge: Boolean) {
+        if (busy) return
+        merging = merge
+        scanPage.visibility = if (merge) View.GONE else View.VISIBLE
+        mergePage.visibility = if (merge) View.VISIBLE else View.GONE
+        go.text = if (merge) "▶  Ghép file" else "▶  Bắt đầu OCR"
+        tabs.forEachIndexed { i, t ->
+            val on = (i == 1) == merge
+            t.background = shape(if (on) GREEN else FIELD, 11)
+            t.setTextColor(if (on) Color.WHITE else INK)
+        }
+    }
+
+    private fun output(): Uri? = prefs.getString("outdir", null)?.let(Uri::parse)
+
+    private fun showPlace() {
+        place.text = output()?.let { DocumentsContract.getTreeDocumentId(it).substringAfter(':').ifEmpty { "Bộ nhớ máy" } }
+            ?: "Downloads"
+    }
+
+    private fun pick(code: Int) {
+        if (busy) return
+        val intent = if (code == PICK_IMAGES || code == PICK_OUTPUT) Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
+        else {
+            val types = mutableListOf("application/pdf", "application/epub+zip")
+            if (code == PICK_MERGE) types.add("text/plain")
+            Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+                .putExtra(Intent.EXTRA_MIME_TYPES, types.toTypedArray())
+                .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, code == PICK_MERGE)
+        }
+        startActivityForResult(intent, code)
+    }
+
+    private fun name(uri: Uri): String =
+        contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+            if (it.moveToFirst()) it.getString(0) else null
+        } ?: "sach"
+
+    private fun copy(uri: Uri, file: File): File {
+        contentResolver.openInputStream(uri)!!.use { i -> file.outputStream().use { i.copyTo(it) } }
+        return file
+    }
+
+    /** Chép các ảnh trong thư mục đã chọn, đánh số theo thứ tự tên file. */
+    private fun copyImages(tree: Uri): File {
+        val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
+        val found = mutableListOf<Pair<String, String>>()
+        contentResolver.query(children, arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+            DocumentsContract.Document.COLUMN_DISPLAY_NAME, DocumentsContract.Document.COLUMN_MIME_TYPE),
+            null, null, null)?.use {
+            while (it.moveToNext()) {
+                if (it.getString(2).startsWith("image/")) found.add(it.getString(1) to it.getString(0))
+            }
+        }
+        val natural = { s: String -> Regex("\\d+").replace(s.lowercase()) { it.value.padStart(8, '0') } }
+        val dir = File(cacheDir, "images").apply { deleteRecursively(); mkdirs() }
+        found.sortedBy { natural(it.first) }.forEachIndexed { i, image ->
+            copy(DocumentsContract.buildDocumentUriUsingTree(tree, image.second), File(dir, "%06d".format(i)))
+        }
+        return dir
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (resultCode != RESULT_OK || data == null) return
+        val clip = data.clipData
+        val uris = if (clip != null) (0 until clip.itemCount).map { clip.getItemAt(it).uri }
+        else listOfNotNull(data.data)
+        if (uris.isEmpty()) return
+        when (requestCode) {
+            PICK_SCAN, PICK_IMAGES -> {
+                source = uris[0]
+                sourceIsFolder = requestCode == PICK_IMAGES
+                chosen.text = if (sourceIsFolder) DocumentsContract.getTreeDocumentId(uris[0]).substringAfterLast('/')
+                    .substringAfter(':') else name(uris[0])
+            }
+            PICK_MERGE -> {
+                queue.addAll(uris.map { name(it) to it })
+                showQueue()
+            }
+            PICK_OUTPUT -> {
+                contentResolver.takePersistableUriPermission(uris[0],
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                prefs.edit().putString("outdir", uris[0].toString()).apply()
+                showPlace()
+            }
+        }
+    }
+
+    private fun showQueue() {
+        list.text = if (queue.isEmpty()) "Chưa có file. Thêm theo thứ tự muốn ghép."
+        else queue.mapIndexed { i, f -> "${i + 1}. ${f.first}" }.joinToString("\n")
+    }
+
+    private fun start() {
+        if (busy) return
+        val wanted = listOfNotNull("txt".takeIf { txt.isChecked }, "epub".takeIf { epub.isChecked })
+        if (wanted.isEmpty()) return toast("Hãy chọn ít nhất một định dạng.")
+        if (merging) {
+            if (queue.size < 2) return toast("Cần ít nhất 2 file để ghép.")
+            val items = queue.toList()
+            run("Đang ghép", wanted) { progress ->
+                val files = items.mapIndexed { i, f -> f.first to copy(f.second, File(cacheDir, "in$i")) }
+                Engine(this).merge(files, "Sách ghép", progress)
+            }
+        } else {
+            val uri = source ?: return toast("Hãy chọn sách trước.")
+            val folder = sourceIsFolder
+            val label = chosen.text.toString()
+            run("Đang nhận dạng", wanted) { progress ->
+                val pdf = !folder && (label.lowercase().endsWith(".pdf") || contentResolver.getType(uri) == "application/pdf")
+                val input = if (folder) copyImages(uri) else copy(uri, File(cacheDir, "in0"))
+                val title = if (folder) label else label.substringBeforeLast('.')
+                Engine(this).convert(input, pdf, "$title - OCR", progress)
+            }
+        }
+    }
+
+    private fun toast(message: String) {
+        status.text = message
+    }
+
+    /** Lưu vào thư mục đã chọn, mặc định là Downloads. */
+    private fun save(file: File) {
+        val type = if (file.extension == "epub") "application/epub+zip" else "text/plain"
+        val tree = output()
+        val target = if (tree != null) {
+            val folder = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
+            DocumentsContract.createDocument(contentResolver, folder, type, file.name)
+        } else {
+            val values = ContentValues().apply {
+                put(MediaStore.Downloads.DISPLAY_NAME, file.name)
+                put(MediaStore.Downloads.MIME_TYPE, type)
+                put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+            }
+            contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+        } ?: error("Không tạo được file ${file.name}. Hãy đổi thư mục lưu.")
+        contentResolver.openOutputStream(target)!!.use { o -> file.inputStream().use { it.copyTo(o) } }
+    }
+
+    private fun run(label: String, wanted: List<String>, job: ((Int, Int) -> Unit) -> List<File>) {
+        busy = true
+        go.alpha = 0.5f
+        bar.progress = 0
+        percent.text = "0%"
+        status.text = "$label..."
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        thread {
+            val result = try {
+                val files = job { done, total ->
+                    runOnUiThread {
+                        bar.max = total
+                        bar.progress = done
+                        percent.text = "${done * 100 / total}%"
+                        status.text = "$label $done/$total. Giữ app đang mở."
+                    }
+                }.filter { it.extension in wanted }
+                check(files.isNotEmpty()) { "Định dạng đã chọn không xuất được (PDF trong file ghép chỉ ra EPUB)." }
+                files.forEach { save(it) }
+                Result.success(files.map { it.name })
+            } catch (e: Throwable) {
+                Result.failure(e)
+            }
+            runOnUiThread { finishJob(result) }
+        }
+    }
+
+    private fun finishJob(result: Result<List<String>>) {
+        busy = false
+        go.alpha = 1f
+        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        result.onSuccess { names ->
+            bar.progress = bar.max
+            percent.text = "100%"
+            status.text = "Xong rồi! Đã lưu ${names.size} file."
+            val time = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.US).format(Date())
+            val old = prefs.getString("history", "")!!.lines().filter { it.isNotBlank() }
+            prefs.edit().putString("history", (names.map { "$it\n" + time } .map { it.replace("\n", " · ") } + old)
+                .take(40).joinToString("\n")).apply()
+        }.onFailure { status.text = "Lỗi: ${it.message}" }
+    }
+
+    private fun openOutput() {
+        val tree = output()
+        val intent = if (tree == null) Intent(DownloadManager.ACTION_VIEW_DOWNLOADS)
+        else Intent(Intent.ACTION_VIEW).setDataAndType(
+            DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree)),
+            DocumentsContract.Document.MIME_TYPE_DIR).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        try {
+            startActivity(intent)
+        } catch (e: Exception) {
+            toast("Hãy mở ứng dụng Tệp để xem thư mục kết quả.")
+        }
+    }
+
+    private fun showHistory() {
+        val history = prefs.getString("history", "")!!
+        AlertDialog.Builder(this).setTitle("Lịch sử").setMessage(history.ifBlank { "Chưa có file nào." })
+            .setPositiveButton("Đóng", null)
+            .setNeutralButton("Xóa lịch sử") { _, _ -> prefs.edit().remove("history").apply() }.show()
+    }
+
+    private fun showSettings() {
+        AlertDialog.Builder(this).setTitle("Cài đặt")
+            .setMessage("Sách được xử lý ngay trên điện thoại, không gửi đi đâu.\n\nNơi lưu hiện tại: ${place.text}")
+            .setPositiveButton("Đóng", null)
+            .setNeutralButton("Lưu vào Downloads") { _, _ ->
+                prefs.edit().remove("outdir").apply()
+                showPlace()
+            }.show()
+    }
+}

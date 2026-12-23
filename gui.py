@@ -1,156 +1,341 @@
-"""Giao diện của OCR Sách (customtkinter)."""
-import os, queue, threading, traceback
-import tkinter as tk
+"""Giao diện của OCR Sách (phong cách Votri Valley)."""
+import json, os, queue, sys, threading, traceback
+from datetime import datetime
 from pathlib import Path
 from tkinter import filedialog, messagebox
+import tkinter as tk
 import customtkinter as ctk
+from PIL import Image, ImageDraw
 import ghep, ocr_sach
 
-ACCENT, ACCENT_HOVER = '#0f9d8a', '#0b7d6e'
-CARD = ('#ffffff', '#242a30')
-MUTED = ('#5f6b76', '#9aa6b2')
+BG, CARD, FIELD, LINE = '#F5E8DA', '#FDF6EC', '#E9EBD5', '#EADCCB'
+GREEN, GREEN_HOVER, INK, SOFT = '#2F7A45', '#256338', '#3B2A24', '#F9F0E3'
+# tài nguyên nằm trong gói exe, hoặc cạnh mã nguồn
+ASSETS = Path(getattr(sys, '_MEIPASS', ocr_sach.APP)) / 'assets'
+DATA = Path(os.environ.get('APPDATA', Path.home())) / 'OCRSach' / 'data.json'
+
+
+def load_data():
+    try:
+        return json.loads(DATA.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return {}
+
+
+def save_data(data):
+    try:
+        DATA.parent.mkdir(parents=True, exist_ok=True)
+        DATA.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding='utf-8')
+    except OSError:
+        traceback.print_exc()
+
+
+def picture(name, height):
+    im = Image.open(ASSETS / f'{name}.png')
+    return ctk.CTkImage(im, size=(round(im.width * height / im.height), height))
+
+
+def glyph(kind, size=26):
+    """Vẽ biểu tượng lịch sử, cài đặt, nút phát."""
+    s = 8 * size
+    im = Image.new('RGBA', (s, s))
+    d = ImageDraw.Draw(im)
+    w = s // 12
+    if kind == 'history':
+        d.arc((w, w, s - w, s - w), 215, 525, fill=INK, width=w)
+        d.line((s / 2, s * .27, s / 2, s / 2, s * .68, s * .62), fill=INK, width=w, joint='curve')
+        d.polygon([(0, s * .25), (s * .28, s * .3), (s * .08, s * .48)], fill=INK)
+    elif kind == 'gear':
+        import math
+        c = s / 2
+        pts = []
+        for i in range(8):
+            for da, r in ((-14, .36), (-9, .48), (9, .48), (14, .36)):
+                a = math.radians(i * 45 + da)
+                pts.append((c + s * r * math.cos(a), c + s * r * math.sin(a)))
+        d.line(pts + pts[:2], fill=INK, width=w, joint='curve')
+        d.ellipse((c - s * .14, c - s * .14, c + s * .14, c + s * .14), outline=INK, width=w)
+    else:
+        d.polygon([(s * .2, s * .1), (s * .9, s / 2), (s * .2, s * .9)], fill='white')
+    return ctk.CTkImage(im, size=(size, size))
 
 
 def run():
-    ctk.set_appearance_mode('system')
-    root = ctk.CTk(fg_color=('#eef1f4', '#171b1f'))
+    ctk.set_appearance_mode('light')
+    root = ctk.CTk(fg_color=BG)
     root.title('OCR Sách')
-    root.geometry('720x720')
-    root.minsize(660, 700)
+    root.geometry('940x700')
+    root.minsize(880, 660)
     icon = ocr_sach.APP / 'icon.ico'
+    if not icon.exists():
+        icon = ASSETS / 'icon.ico'
     if icon.exists():
         root.iconbitmap(str(icon))
 
-    src, out = ctk.StringVar(), ctk.StringVar()
-    txt, epub = ctk.BooleanVar(value=True), ctk.BooleanVar(value=True)
-    status = ctk.StringVar(value='Chọn sách rồi bấm Bắt đầu.')
-    q = queue.Queue()
-    font = lambda size=14, weight='normal': ctk.CTkFont('Segoe UI', size, weight)
-    root.grid_columnconfigure(0, weight=1)
-    root.grid_rowconfigure(1, weight=1)
-    tabs = ctk.CTkTabview(root, fg_color='transparent', segmented_button_selected_color=ACCENT,
-                          segmented_button_selected_hover_color=ACCENT_HOVER)
-    tabs.grid(row=1, column=0, sticky='nsew', padx=8, pady=(0, 8))
-    scan, join = tabs.add('Chuyển sách scan'), tabs.add('Ghép file')
-    for t in (scan, join):
-        t.grid_columnconfigure(0, weight=1)
-    scan.grid_rowconfigure(4, weight=1)
+    data = load_data()
+    downloads = Path.home() / 'Downloads'
+    src, files = [None], []
+    out = ctk.StringVar(value=data.get('outdir') or str(downloads if downloads.exists() else Path.home()))
+    txt = ctk.BooleanVar(value=data.get('txt', True))
+    epub = ctk.BooleanVar(value=data.get('epub', True))
+    font = lambda size=15, weight='normal': ctk.CTkFont('Segoe UI', size, weight)
 
-    def button(master, text, command, main=False, **kw):
-        style = dict(fg_color=ACCENT, hover_color=ACCENT_HOVER, text_color='#ffffff') if main else dict(
-            fg_color='transparent', hover_color=('#e3e8ec', '#323a42'), border_width=1,
-            border_color=('#c5ced6', '#46515b'), text_color=('#1d2730', '#e6ebef'))
-        return ctk.CTkButton(master, text=text, command=command, font=font(14, 'bold' if main else 'normal'),
-                             corner_radius=8, **style, **kw)
+    card = ctk.CTkFrame(root, fg_color=CARD, corner_radius=28)
+    card.pack(fill='both', expand=True, padx=28, pady=24)
+    card.grid_columnconfigure(0, weight=1)
+    card.grid_rowconfigure(2, weight=1)
 
-    def card(row, title, parent=None):
-        c = ctk.CTkFrame(parent or scan, fg_color=CARD, corner_radius=14)
-        c.grid(row=row, column=0, sticky='ew', padx=24, pady=(0, 12))
-        c.grid_columnconfigure(0, weight=1)
-        ctk.CTkLabel(c, text=title, font=font(15, 'bold')).grid(row=0, column=0, columnspan=3, sticky='w',
-                                                                padx=18, pady=(12, 6))
-        return c
+    def soft(master, text, command, image=None, width=0, height=44):
+        return ctk.CTkButton(master, text=text, command=command, image=image, width=width, height=height,
+                             font=font(), corner_radius=12, fg_color=SOFT, hover_color=FIELD,
+                             border_width=1, border_color=LINE, text_color=INK)
 
-    head = ctk.CTkFrame(root, fg_color='transparent')
-    head.grid(row=0, column=0, sticky='ew', padx=24, pady=(16, 4))
-    ctk.CTkLabel(head, text='OCR Sách', font=font(28, 'bold')).pack(anchor='w')
-    ctk.CTkLabel(head, text='Chuyển sách scan thành TXT và EPUB, chạy ngay trên máy bạn',
-                 font=font(13), text_color=MUTED).pack(anchor='w')
+    def link(master, text, command):
+        return ctk.CTkButton(master, text=text, command=command, fg_color='transparent', hover_color=FIELD,
+                             text_color=GREEN, font=ctk.CTkFont('Segoe UI', 15, 'bold', underline=True), width=10)
+
+    def icon_button(master, kind, command):
+        return ctk.CTkButton(master, text='', image=glyph(kind), command=command, width=44, height=44,
+                             fg_color='transparent', hover_color=FIELD, corner_radius=22)
+
+    def line(master, row, gap=18):
+        ctk.CTkFrame(master, height=2, fg_color=LINE).grid(row=row, column=0, columnspan=2, sticky='ew', pady=gap)
+
+    def open_dir(path):
+        if Path(path).is_dir():
+            os.startfile(path)
+
+    def remember(results):
+        data.update(outdir=out.get(), txt=txt.get(), epub=epub.get())
+        stamp = datetime.now().strftime('%d/%m/%Y %H:%M')
+        data['history'] = ([dict(time=stamp, path=str(p)) for p in results] + data.get('history', []))[:40]
+        save_data(data)
+
+    def dialog(title, height):
+        d = ctk.CTkToplevel(root, fg_color=CARD)
+        d.title(title)
+        d.geometry(f'600x{height}')
+        d.transient(root)
+        d.after(150, d.grab_set)
+        ctk.CTkLabel(d, text=title, font=font(22, 'bold'), text_color=INK).pack(anchor='w', padx=24, pady=(18, 8))
+        return d
+
+    def show_history():
+        d = dialog('Lịch sử', 440)
+        box = ctk.CTkScrollableFrame(d, fg_color='transparent')
+        box.pack(fill='both', expand=True, padx=16, pady=(0, 16))
+        box.grid_columnconfigure(0, weight=1)
+        items = data.get('history', [])
+        if not items:
+            ctk.CTkLabel(box, text='Chưa có file nào.', font=font(), text_color=INK).grid(pady=20)
+        for i, h in enumerate(items):
+            p = Path(h['path'])
+            ctk.CTkLabel(box, text=f'{p.name}\n{h["time"]}', font=font(13), text_color=INK, justify='left',
+                         anchor='w', wraplength=420).grid(row=i, column=0, sticky='w', pady=4)
+            link(box, 'Mở thư mục', lambda f=p.parent: open_dir(f)).grid(row=i, column=1, sticky='e')
+
+    def choose_out():
+        p = filedialog.askdirectory(initialdir=out.get())
+        if p:
+            out.set(os.path.normpath(p))
+            data['outdir'] = out.get()
+            save_data(data)
+
+    def show_settings():
+        d = dialog('Cài đặt', 260)
+        ctk.CTkLabel(d, text='Thư mục lưu mặc định', font=font(15, 'bold'), text_color=INK).pack(anchor='w', padx=24)
+        ctk.CTkLabel(d, textvariable=out, font=font(13), text_color=INK, wraplength=540,
+                     justify='left').pack(anchor='w', padx=24, pady=(0, 6))
+        row = ctk.CTkFrame(d, fg_color='transparent')
+        row.pack(anchor='w', padx=24)
+        soft(row, 'Đổi thư mục', choose_out, width=140).pack(side='left', padx=(0, 10))
+
+        def clear():
+            if messagebox.askyesno('OCR Sách', 'Xóa danh sách lịch sử? (File đã tạo vẫn còn nguyên.)', parent=d):
+                data['history'] = []
+                save_data(data)
+
+        soft(row, 'Xóa lịch sử', clear, width=140).pack(side='left')
+        ctk.CTkLabel(d, text='Sách được xử lý ngay trên máy này, không gửi đi đâu.', font=font(13),
+                     text_color=GREEN).pack(anchor='w', padx=24, pady=18)
+
+    # ---------- Đầu trang ----------
+    head = ctk.CTkFrame(card, fg_color='transparent')
+    head.grid(row=0, column=0, sticky='ew', padx=36, pady=(14, 0))
+    head.grid_columnconfigure(0, weight=1)
+    ctk.CTkLabel(head, text='', image=picture('logo', 66)).grid(row=0, column=0, sticky='w')
+    icons = ctk.CTkFrame(head, fg_color='transparent')
+    icons.grid(row=0, column=1, sticky='ne')
+    icon_button(icons, 'history', show_history).pack(side='left', padx=4)
+    icon_button(icons, 'gear', show_settings).pack(side='left', padx=4)
+    title = ctk.CTkFrame(card, fg_color='transparent')
+    title.grid(row=1, column=0, sticky='ew', padx=36)
+    ctk.CTkLabel(title, text='OCR Sách', font=font(34, 'bold'), text_color=INK).pack(side='left')
+    ctk.CTkLabel(title, text='', image=picture('cat', 66)).pack(side='left', padx=10)
+
+    pages = {}
+
+    def show(name):
+        for frame in pages.values():
+            frame.grid_forget()
+        pages[name].grid(row=2, column=0, sticky='nsew', padx=36, pady=(6, 14))
+
+    tabs = ctk.CTkSegmentedButton(title, values=['Chuyển sách', 'Ghép file'], command=show, font=font(14),
+                                  height=34, corner_radius=12, fg_color=FIELD, unselected_color=FIELD,
+                                  unselected_hover_color=LINE, selected_color=GREEN,
+                                  selected_hover_color=GREEN_HOVER, text_color='#FFFFFF')
+    tabs.configure(unselected_color='#8FA382', fg_color='#8FA382')
+    tabs.pack(side='right')
+
+    for name in ('Chuyển sách', 'Ghép file'):
+        frame = ctk.CTkFrame(card, fg_color='transparent')
+        frame.grid(row=2, column=0, sticky='nsew', padx=36, pady=(6, 14))
+        frame.grid_columnconfigure(1, weight=1)
+        pages[name] = frame
+
+    def row_label(master, row, text):
+        ctk.CTkLabel(master, text=text, font=font(16, 'bold'), text_color=INK, width=170,
+                     anchor='w').grid(row=row, column=0, sticky='w')
+
+    def cell(master, row):
+        f = ctk.CTkFrame(master, fg_color='transparent')
+        f.grid(row=row, column=1, sticky='ew')
+        return f
+
+    def check(master, text, var):
+        return ctk.CTkCheckBox(master, text=text, variable=var, font=font(), text_color=INK, fg_color=GREEN,
+                               hover_color=GREEN_HOVER, border_color=GREEN, checkmark_color='white',
+                               corner_radius=6)
+
+    def action_area(master, row, text, command):
+        """Thanh trạng thái, nút chính và liên kết mở thư mục."""
+        status, percent = ctk.StringVar(value='Sẵn sàng'), ctk.StringVar(value='0%')
+        ctk.CTkLabel(master, textvariable=status, font=font(15, 'bold'), text_color=INK, width=170, anchor='w',
+                     wraplength=165, justify='left').grid(row=row, column=0, sticky='w')
+        prog = cell(master, row)
+        prog.grid_columnconfigure(0, weight=1)
+        bar = ctk.CTkProgressBar(prog, height=16, progress_color=GREEN, fg_color=BG, border_width=1,
+                                 border_color=LINE)
+        bar.set(0)
+        bar.configure(progress_color=BG)
+        bar.grid(row=0, column=0, sticky='ew')
+        ctk.CTkLabel(prog, textvariable=percent, font=font(), text_color=INK, width=52,
+                     anchor='e').grid(row=0, column=1)
+        buttons = ctk.CTkFrame(master, fg_color='transparent')
+        buttons.grid(row=row + 1, column=0, columnspan=2, pady=(16, 0))
+        go = ctk.CTkButton(buttons, text=text, command=command, image=glyph('play', 16), width=300, height=54,
+                           corner_radius=27, fg_color=GREEN, hover_color=GREEN_HOVER, text_color='white',
+                           text_color_disabled='#D9E6DC', font=font(19, 'bold'))
+        go.pack(side='left', padx=(0, 24))
+        link(buttons, 'Mở thư mục kết quả', lambda: open_dir(out.get())).pack(side='left')
+
+        def value(v):
+            bar.configure(progress_color=GREEN if v else BG)
+            bar.set(v)
+            percent.set(f'{round(v * 100)}%')
+
+        return status, value, go
+
+    def start_job(area, job, outputs_done):
+        """Chạy job ở luồng nền và cập nhật giao diện."""
+        status, value, go = area
+        q = queue.Queue()
+
+        def work():
+            try:
+                q.put(('done', job(lambda m, p: q.put(('progress', (m, p))))))
+            except Exception as ex:
+                traceback.print_exc()
+                q.put(('error', str(ex)))
+
+        def poll():
+            while not q.empty():
+                kind, got = q.get()
+                if kind == 'progress':
+                    status.set(got[0])
+                    if got[1] is not None:
+                        value(got[1] / 100)
+                    continue
+                go.configure(state='normal')
+                if kind == 'error':
+                    status.set('Có lỗi')
+                    return messagebox.showerror('OCR Sách', got)
+                results, notes = got
+                status.set('Xong rồi!')
+                value(1)
+                outputs_done(results)
+                return messagebox.showinfo('OCR Sách', 'Đã lưu:\n' + '\n'.join(p.name for p in results)
+                                           + ('\n\nLưu ý:\n' + '\n'.join(notes[:15]) if notes else ''))
+            root.after(150, poll)
+
+        go.configure(state='disabled')
+        value(0)
+        status.set('Đang chuẩn bị...')
+        threading.Thread(target=work, daemon=True).start()
+        poll()
+
+    # ---------- Chuyển sách ----------
+    scan = pages['Chuyển sách']
+    row_label(scan, 0, 'Sách scan')
+    pick = cell(scan, 0)
+    pick.grid_columnconfigure(0, weight=1)
+    chosen = ctk.CTkLabel(pick, text='  Chưa chọn sách', image=picture('file', 26), compound='left', anchor='w',
+                          font=font(), text_color=INK, fg_color=FIELD, corner_radius=12, height=46)
+    chosen.grid(row=0, column=0, sticky='ew')
 
     def set_src(p):
         if p:
-            src.set(os.path.normpath(p))
-            if not out.get():
-                out.set(os.path.normpath(Path(p).parent))
+            src[0] = os.path.normpath(p)
+            name = Path(p).name
+            chosen.configure(text='  ' + (name if len(name) <= 38 else name[:24] + '…' + name[-12:]))
 
-    def path_row(c, row, var):
-        ctk.CTkEntry(c, textvariable=var, height=36, font=font(13), state='readonly').grid(
-            row=row, column=0, sticky='ew', padx=(18, 8), pady=(0, 14))
+    soft(pick, ' Chọn file', lambda: set_src(filedialog.askopenfilename(
+        filetypes=[('EPUB hoặc PDF', '*.epub *.pdf')])), picture('folder', 22), 118, 46).grid(row=0, column=1,
+                                                                                            padx=(10, 0))
+    soft(pick, ' Thư mục ảnh', lambda: set_src(filedialog.askdirectory()), picture('image', 22), 140,
+         46).grid(row=0, column=2, padx=(10, 0))
+    line(scan, 1)
+    row_label(scan, 2, 'Nơi lưu kết quả')
+    where = cell(scan, 2)
+    where.grid_columnconfigure(0, weight=1)
+    place = ctk.CTkLabel(where, image=picture('folder', 24), compound='left', anchor='w', font=font(),
+                         text_color=INK, fg_color=FIELD, corner_radius=12, height=44)
+    place.grid(row=0, column=0, sticky='ew')
 
-    c1 = card(1, '1. Sách scan (EPUB, PDF hoặc thư mục ảnh)')
-    path_row(c1, 1, src)
-    button(c1, 'Chọn file', lambda: set_src(filedialog.askopenfilename(
-        filetypes=[('EPUB hoặc PDF', '*.epub *.pdf')])), width=100, height=36).grid(row=1, column=1, pady=(0, 14))
-    button(c1, 'Thư mục ảnh', lambda: set_src(filedialog.askdirectory()), width=110, height=36).grid(
-        row=1, column=2, padx=(8, 18), pady=(0, 14))
+    def show_out(*_):
+        p = out.get()
+        place.configure(text='  ' + (Path(p).name or p))
 
-    def pick_out():
-        p = filedialog.askdirectory()
-        if p:
-            out.set(os.path.normpath(p))
-
-    c2 = card(2, '2. Nơi lưu kết quả')
-    path_row(c2, 1, out)
-    button(c2, 'Chọn thư mục', pick_out, width=218, height=36).grid(row=1, column=1, columnspan=2,
-                                                                    padx=(0, 18), pady=(0, 14))
-
-    c3 = card(3, '3. Định dạng')
-    box = ctk.CTkFrame(c3, fg_color='transparent')
-    box.grid(row=1, column=0, sticky='w', padx=18, pady=(0, 14))
-    for text, var in (('Văn bản (.txt)', txt), ('Sách điện tử (.epub)', epub)):
-        ctk.CTkSwitch(box, text=text, variable=var, font=font(), progress_color=ACCENT).pack(side='left', padx=(0, 32))
-
-    foot = ctk.CTkFrame(scan, fg_color='transparent')
-    foot.grid(row=4, column=0, sticky='nsew', padx=24, pady=(4, 18))
-    foot.grid_columnconfigure(0, weight=1)
-    bar = ctk.CTkProgressBar(foot, height=10, progress_color=ACCENT)
-    bar.set(0)
-    bar.grid(row=0, column=0, columnspan=2, sticky='ew')
-    ctk.CTkLabel(foot, textvariable=status, font=font(13), text_color=MUTED).grid(
-        row=1, column=0, columnspan=2, pady=(6, 10))
-
-    def work(*args):
-        try:
-            q.put(('done', ocr_sach.convert(*args, progress=lambda m, p: q.put(('progress', (m, p))))))
-        except Exception as ex:
-            traceback.print_exc()
-            q.put(('error', str(ex)))
+    out.trace_add('write', show_out)
+    show_out()
+    link(where, 'Đổi thư mục', choose_out).grid(row=0, column=1, padx=(16, 0))
+    line(scan, 3)
+    row_label(scan, 4, 'Định dạng đầu ra')
+    boxes = cell(scan, 4)
+    check(boxes, 'Văn bản (.txt)', txt).pack(side='left', padx=(0, 34))
+    check(boxes, 'Sách điện tử (.epub)', epub).pack(side='left')
+    line(scan, 5)
 
     def start():
-        if not src.get() or not out.get() or not (txt.get() or epub.get()):
-            return messagebox.showwarning('OCR Sách', 'Hãy chọn sách, nơi lưu và ít nhất một định dạng.')
-        go.configure(state='disabled', text='Đang xử lý...')
-        folder.configure(state='disabled')
-        bar.set(0)
-        status.set('Đang chuẩn bị...')
-        threading.Thread(target=work, args=(src.get(), out.get(), txt.get(), epub.get()), daemon=True).start()
+        if not src[0] or not (txt.get() or epub.get()):
+            return messagebox.showwarning('OCR Sách', 'Hãy chọn sách và ít nhất một định dạng.')
+        args = (src[0], out.get(), txt.get(), epub.get())
+        start_job(scan_area, lambda progress: ocr_sach.convert(*args, progress=progress), remember)
 
-    go = button(foot, 'Bắt đầu', start, main=True, height=46)
-    go.grid(row=2, column=0, sticky='ew', padx=(0, 8))
-    folder = button(foot, 'Mở thư mục kết quả', lambda: os.startfile(out.get()), height=46, width=180)
-    folder.grid(row=2, column=1)
-    folder.configure(state='disabled')
+    scan_area = action_area(scan, 6, ' Bắt đầu OCR', start)
 
-    def poll():
-        while not q.empty():
-            kind, data = q.get()
-            if kind == 'progress':
-                status.set(data[0])
-                if data[1] is not None:
-                    bar.set(data[1] / 100)
-                continue
-            go.configure(state='normal', text='Bắt đầu')
-            if kind == 'error':
-                status.set('Có lỗi.')
-                messagebox.showerror('OCR Sách', data)
-            else:
-                files, notes = data
-                status.set(f'Xong! Đã lưu {len(files)} file.')
-                folder.configure(state='normal')
-                messagebox.showinfo('OCR Sách', 'Đã lưu:\n' + '\n'.join(p.name for p in files)
-                                    + ('\n\nLưu ý:\n' + '\n'.join(notes[:15]) if notes else ''))
-        root.after(150, poll)
-
-    # ---------- Thẻ Ghép file ----------
-    files, name, jout = [], ctk.StringVar(value='Sách ghép'), ctk.StringVar()
-    jfmt = {k: ctk.BooleanVar(value=k == 'epub') for k in ('epub', 'txt', 'pdf')}
-    jstatus = ctk.StringVar(value='Thêm các file theo thứ tự muốn ghép.')
-    jq = queue.Queue()
-
-    j1 = card(0, 'File cần ghép (EPUB, TXT, PDF), theo thứ tự từ trên xuống', join)
-    lb = tk.Listbox(j1, height=8, font=('Segoe UI', 11), activestyle='none', selectmode='extended',
-                    borderwidth=0, highlightthickness=1, highlightbackground='#c5ced6', selectbackground=ACCENT)
-    lb.grid(row=1, column=0, sticky='ew', padx=(18, 8), pady=(0, 14))
+    # ---------- Ghép file ----------
+    join = pages['Ghép file']
+    join.grid_rowconfigure(0, weight=1)
+    row_label(join, 0, 'File cần ghép')
+    holder = cell(join, 0)
+    holder.grid(sticky='nsew')
+    holder.grid_columnconfigure(0, weight=1)
+    holder.grid_rowconfigure(0, weight=1)
+    lb = tk.Listbox(holder, height=4, font=('Segoe UI', 11), activestyle='none', selectmode='extended', bg=SOFT,
+                    fg=INK, borderwidth=8, relief='flat', highlightthickness=1, highlightbackground=LINE,
+                    selectbackground=GREEN, selectforeground='white')
+    lb.grid(row=0, column=0, sticky='nsew')
 
     def refresh(sel=()):
         lb.delete(0, 'end')
@@ -162,8 +347,6 @@ def run():
     def add():
         got = filedialog.askopenfilenames(filetypes=[('Sách', '*.epub *.txt *.pdf')])
         files.extend(Path(p) for p in got)
-        if got and not jout.get():
-            jout.set(os.path.normpath(Path(got[0]).parent))
         refresh()
 
     def remove():
@@ -179,62 +362,32 @@ def run():
             files[i], files[i + step] = files[i + step], files[i]
         refresh([i + step for i in sel])
 
-    side = ctk.CTkFrame(j1, fg_color='transparent')
-    side.grid(row=1, column=1, sticky='n', padx=(0, 18))
+    side = ctk.CTkFrame(holder, fg_color='transparent')
+    side.grid(row=0, column=1, sticky='n', padx=(10, 0))
     for text, cmd in (('Thêm file', add), ('Lên', lambda: move(-1)), ('Xuống', lambda: move(1)), ('Bỏ', remove)):
-        button(side, text, cmd, width=100).pack(pady=(0, 6))
-
-    j2 = card(1, 'Tên file ghép và nơi lưu', join)
-    ctk.CTkEntry(j2, textvariable=name, height=36).grid(row=1, column=0, columnspan=2, sticky='ew', padx=18,
-                                                        pady=(0, 8))
-    path_row(j2, 2, jout)
-    button(j2, 'Chọn thư mục', lambda: jout.set(os.path.normpath(filedialog.askdirectory() or jout.get() or '.')),
-           width=140, height=36).grid(row=2, column=1, padx=(0, 18), pady=(0, 14))
-
-    j3 = card(2, 'Xuất ra (PDF chỉ khi mọi file đều là PDF)', join)
-    jbox = ctk.CTkFrame(j3, fg_color='transparent')
-    jbox.grid(row=1, column=0, sticky='w', padx=18, pady=(0, 14))
-    for k, v in jfmt.items():
-        ctk.CTkSwitch(jbox, text=k.upper(), variable=v, progress_color=ACCENT).pack(side='left', padx=(0, 32))
-
-    jbar = ctk.CTkProgressBar(join, height=10, progress_color=ACCENT)
-    jbar.set(0)
-    jbar.grid(row=3, column=0, sticky='ew', padx=24)
-    ctk.CTkLabel(join, textvariable=jstatus, font=font(13), text_color=MUTED).grid(row=4, column=0, pady=4)
-
-    def jwork(*args):
-        try:
-            jq.put(('done', ghep.merge(*args, progress=lambda m, p: jq.put(('progress', (m, p))))))
-        except Exception as ex:
-            traceback.print_exc()
-            jq.put(('error', str(ex)))
+        soft(side, text, cmd, width=100, height=32).pack(pady=(0, 4))
+    line(join, 1, 10)
+    row_label(join, 2, 'Tên file ghép')
+    name = ctk.StringVar(value='Sách ghép')
+    ctk.CTkEntry(cell(join, 2), textvariable=name, height=40, width=420, font=font(), fg_color=FIELD,
+                 border_width=0, corner_radius=12, text_color=INK).pack(side='left', fill='x', expand=True)
+    line(join, 3, 10)
+    row_label(join, 4, 'Định dạng đầu ra')
+    jfmt = {k: ctk.BooleanVar(value=k == 'epub') for k in ('epub', 'txt', 'pdf')}
+    jbox = cell(join, 4)
+    for k, label in (('epub', 'EPUB'), ('txt', 'TXT'), ('pdf', 'PDF (chỉ ghép từ PDF)')):
+        check(jbox, label, jfmt[k]).pack(side='left', padx=(0, 30))
+    line(join, 5, 10)
 
     def jstart():
         formats = [k for k, v in jfmt.items() if v.get()]
-        if len(files) < 2 or not jout.get() or not formats:
-            return messagebox.showwarning('OCR Sách', 'Cần ít nhất 2 file, nơi lưu và một định dạng.')
-        jgo.configure(state='disabled')
-        threading.Thread(target=jwork, args=(list(files), jout.get(), name.get(), formats), daemon=True).start()
+        if len(files) < 2 or not formats:
+            return messagebox.showwarning('OCR Sách', 'Cần ít nhất 2 file và một định dạng.')
+        args = (list(files), out.get(), name.get(), formats)
+        start_job(join_area, lambda progress: ghep.merge(*args, progress=progress), remember)
 
-    jgo = button(join, 'Ghép file', jstart, main=True, height=46)
-    jgo.grid(row=5, column=0, sticky='ew', padx=24)
+    join_area = action_area(join, 6, ' Ghép file', jstart)
 
-    def jpoll():
-        while not jq.empty():
-            kind, data = jq.get()
-            if kind == 'progress':
-                jstatus.set(data[0])
-                jbar.set(data[1] / 100)
-                continue
-            jgo.configure(state='normal')
-            if kind == 'error':
-                jstatus.set('Có lỗi.')
-                messagebox.showerror('OCR Sách', data)
-            else:
-                messagebox.showinfo('OCR Sách', 'Đã lưu:\n' + '\n'.join(p.name for p in data[0])
-                                    + ('\n\nLưu ý:\n' + '\n'.join(data[1]) if data[1] else ''))
-        root.after(150, jpoll)
-
-    poll()
-    jpoll()
+    tabs.set('Chuyển sách')
+    show('Chuyển sách')
     root.mainloop()
