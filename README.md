@@ -1,5 +1,7 @@
 # Votri Valley Books
 
+**Tải app (Windows, Android):** https://github.com/ronvotri/book-votrivalley/releases/latest — **Bản web:** https://ronvotri.github.io/book-votrivalley/
+
 App Windows chuyển sách scan (EPUB ảnh, PDF, thư mục ảnh) thành TXT / EPUB và ghép nhiều file EPUB, TXT, PDF.
 OCR chạy ngay trên máy bằng [Tesseract](https://github.com/tesseract-ocr/tesseract), không gửi sách đi đâu.
 

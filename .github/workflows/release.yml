@@ -1,0 +1,72 @@
+name: Phát hành
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - name: Cài công cụ
+        run: |
+          pip install -r requirements.txt pyinstaller
+          choco install tesseract -y --no-progress
+      - name: Đóng gói
+        shell: bash
+        run: |
+          pyinstaller --noconfirm --windowed --onedir --name "Votri Valley Books" --icon icon.ico --add-data "assets;assets" \
+            --collect-all customtkinter --collect-all pypdfium2 --collect-all pypdfium2_raw --hidden-import gui ocr_sach.py
+          D="dist/Votri Valley Books"; T="/c/Program Files/Tesseract-OCR"
+          mkdir -p "$D/tesseract" "$D/tessdata"
+          cp "$T"/tesseract.exe "$T"/*.dll "$D/tesseract/"
+          curl -sSfL -o "$D/tessdata/vie.traineddata" https://github.com/tesseract-ocr/tessdata_best/raw/main/vie.traineddata
+          curl -sSfL -o "$D/tesseract/LICENSE-Tesseract.txt" https://raw.githubusercontent.com/tesseract-ocr/tesseract/main/LICENSE
+      - name: Chạy thử bản đóng gói
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory thu | Out-Null
+          python -c "from PIL import Image,ImageDraw,ImageFont; im=Image.new('L',(1600,600),255); ImageDraw.Draw(im).text((80,200),'Xin chào các bạn đọc sách',font=ImageFont.truetype('arial.ttf',80),fill=0); im.save('thu/1.png')"
+          $p = Start-Process "dist\Votri Valley Books\Votri Valley Books.exe" -ArgumentList "thu","ra" -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw "exe loi $($p.ExitCode)" }
+          if (-not (Select-String -Path ra\*.txt -Pattern 'sách' -Encoding utf8)) { throw 'khong doc duoc chu' }
+          Compress-Archive -Path "dist\Votri Valley Books" -DestinationPath VotriValleyBooks-Windows.zip
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: VotriValleyBooks-Windows.zip }
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.10.2' }
+      - name: Dựng APK
+        run: |
+          mkdir -p android/app/src/main/assets/tessdata
+          curl -sSfL -o android/app/src/main/assets/tessdata/vie.traineddata https://github.com/tesseract-ocr/tessdata_fast/raw/main/vie.traineddata
+          cd android && gradle --no-daemon testDebugUnitTest assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk ../VotriValleyBooks-Android.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: android, path: VotriValleyBooks-Android.apk }
+  release:
+    needs: [windows, android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { merge-multiple: true }
+      - name: Đăng bản phát hành
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > notes.md <<'NOTES'
+          **Windows:** tải `VotriValleyBooks-Windows.zip`, giải nén, bấm đúp `Votri Valley Books.exe`. Nếu Windows cảnh báo, chọn *More info* → *Run anyway* (app chưa có chữ ký số). Xuất PDF / AZW3 cần cài [Calibre](https://calibre-ebook.com).
+
+          **Android 10 trở lên:** tải `VotriValleyBooks-Android.apk` và cho phép cài từ nguồn ngoài. Khi cập nhật, có thể phải gỡ bản cũ trước.
+
+          **Web:** https://ronvotri.github.io/book-votrivalley/
+          NOTES
+          gh release create "$GITHUB_REF_NAME" VotriValleyBooks-Windows.zip VotriValleyBooks-Android.apk --repo "$GITHUB_REPOSITORY" --title "Votri Valley Books $GITHUB_REF_NAME" --notes-file notes.md
