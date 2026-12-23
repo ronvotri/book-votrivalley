@@ -53,7 +53,11 @@ jobs:
             [ -n "${!v}" ] || { echo "::error::Thiếu secret $v (Settings > Secrets and variables > Actions > Repository secrets)"; exit 1; }
           done
           if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/votri.p12"
+            clean=$(printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]')
+            if ! printf '%s' "$clean" | base64 -d > "$RUNNER_TEMP/votri.p12" 2>/dev/null; then
+              start=khong; [[ "$clean" == MII* ]] && start=co
+              echo "::error::KEYSTORE_BASE64 sai: dai ${#clean} ky tu (dung la 3496), bat dau bang MII: $start"; exit 1
+            fi
             export KEYSTORE_FILE="$RUNNER_TEMP/votri.p12"
           fi
           mkdir -p android/app/src/main/assets/tessdata
