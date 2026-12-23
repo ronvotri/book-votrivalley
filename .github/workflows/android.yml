@@ -23,7 +23,7 @@ jobs:
         run: |
           set -o pipefail
           gradle --no-daemon testDebugUnitTest assembleDebug 2>&1 | tee build.log || {
-            grep -E "^e: |error:|FAILED|What went wrong|^> |Test.*FAIL|Exception:" build.log | head -9 | while read -r l; do echo "::error::$l"; done; exit 1; }
+            msg=$( { grep -E "^e: |error:| FAILED|Exception:" build.log | head -15; sed -n '/What went wrong/,/\* Try/p' build.log | head -30; } | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}'); echo "::error::$msg"; exit 1; }
       - uses: actions/upload-artifact@v4
         with:
           name: OCR-Sach-apk
