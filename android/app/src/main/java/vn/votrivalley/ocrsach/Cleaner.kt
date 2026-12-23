@@ -40,7 +40,9 @@ object Cleaner {
 
     /** Trang mở chương: rất ít chữ và có dòng viết hoa ở đầu. Trả về (tên chương, phần còn lại). */
     fun divider(text: String): Pair<String, String>? {
+        // bỏ số chương La Mã đứng một mình ở đầu trang
         val lines = text.lines().map { it.trim() }.filter { l -> l.count { it.isLetter() } > 1 }
+            .dropWhile { it.matches(Regex("[IVXL|!. ]{1,6}")) }
         if (lines.isEmpty() || lines.size > 12 || text.length > 500) return null
         val title = lines.takeWhile { isCaps(it) }
         val name = title.joinToString(" ").trim(' ', '"', '“', '|', '.', '-')
