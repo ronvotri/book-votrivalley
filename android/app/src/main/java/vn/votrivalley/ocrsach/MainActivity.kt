@@ -25,6 +25,8 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
+import org.json.JSONObject
+import java.net.URL
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -36,6 +38,7 @@ private const val PICK_IMAGES = 2
 private const val PICK_MERGE = 3
 private const val PICK_OUTPUT = 4
 
+private const val REPO = "ronvotri/book-votrivalley"
 private val BG = Color.parseColor("#F5E8DA")
 private val CARD = Color.parseColor("#FDF6EC")
 private val FIELD = Color.parseColor("#E9EBD5")
@@ -238,6 +241,27 @@ class MainActivity : Activity() {
             setBackgroundColor(BG)
             addView(root)
         })
+        checkUpdate()
+    }
+
+    /** Hỏi GitHub xem có bản phát hành mới hơn không; lỗi mạng thì bỏ qua. */
+    private fun checkUpdate() = thread {
+        val tag = try {
+            val url = URL("https://api.github.com/repos/$REPO/releases/latest")
+            val connection = url.openConnection().apply { connectTimeout = 6000; readTimeout = 6000 }
+            JSONObject(connection.getInputStream().bufferedReader().use { it.readText() }).getString("tag_name")
+        } catch (e: Exception) {
+            return@thread
+        }
+        val current = packageManager.getPackageInfo(packageName, 0).versionName ?: return@thread
+        if (!isNewer(tag, current)) return@thread
+        runOnUiThread {
+            if (isFinishing) return@runOnUiThread
+            AlertDialog.Builder(this).setTitle("Đã có bản mới $tag").setMessage("Mở trang tải về?")
+                .setPositiveButton("Tải về") { _, _ ->
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/$REPO/releases/latest")))
+                }.setNegativeButton("Để sau", null).show()
+        }
     }
 
     private fun headIcon(symbol: String, description: String, onClick: () -> Unit) = text(symbol, 28f).apply {

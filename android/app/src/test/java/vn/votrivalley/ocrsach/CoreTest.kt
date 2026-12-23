@@ -19,6 +19,11 @@ class CoreTest {
         assertEquals(listOf("một hai", "ba"), Cleaner.paragraphs("một\nhai\n\nba"))
     }
 
+    @Test fun versions() {
+        assertTrue(isNewer("v1.10", "1.9"))
+        assertTrue(!isNewer("v1.0", "1.0"))
+    }
+
     @Test fun writeAndMergeEpub() {
         val a = File.createTempFile("a", ".epub")
         a.outputStream().use { s ->

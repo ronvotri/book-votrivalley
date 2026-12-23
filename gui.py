@@ -1,12 +1,12 @@
 """Giao diện của OCR Sách (phong cách Votri Valley)."""
-import json, os, queue, sys, threading, traceback
+import json, os, queue, sys, threading, traceback, webbrowser
 from datetime import datetime
 from pathlib import Path
 from tkinter import filedialog, messagebox
 import tkinter as tk
 import customtkinter as ctk
 from PIL import Image, ImageDraw
-import ghep, ocr_sach
+import capnhat, ghep, ocr_sach
 
 BG, CARD, FIELD, LINE = '#F5E8DA', '#FDF6EC', '#E9EBD5', '#EADCCB'
 GREEN, GREEN_HOVER, INK, SOFT = '#2F7A45', '#256338', '#3B2A24', '#F9F0E3'
@@ -390,4 +390,17 @@ def run():
 
     tabs.set('Chuyển sách')
     show('Chuyển sách')
+
+    # tự kiểm tra bản mới ở luồng nền
+    found = queue.Queue()
+    threading.Thread(target=lambda: found.put(capnhat.newer()), daemon=True).start()
+
+    def offer_update():
+        if found.empty():
+            return root.after(500, offer_update)
+        new = found.get()
+        if new and messagebox.askyesno('Votri Valley Books', f'Đã có bản mới {new[0]}. Mở trang tải về?'):
+            webbrowser.open(new[1])
+
+    offer_update()
     root.mainloop()
