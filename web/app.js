@@ -71,13 +71,26 @@ async function convert() {
   }
 }
 
+// Trình duyệt tự dàn trang tiếng Việt; người dùng chọn "Lưu dưới dạng PDF" trong hộp thoại In
+function offerPdf(title, text) {
+  const button = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Lưu PDF (chọn "Lưu dưới dạng PDF")' });
+  button.onclick = () => {
+    const frame = Object.assign(document.createElement('iframe'), { hidden: true });
+    frame.srcdoc = `<!DOCTYPE html><meta charset="utf-8"><title>${esc(title)}</title><style>@page{size:A5;margin:14mm}body{font:12pt/1.45 Georgia,"Times New Roman",serif}p{margin:0 0 .7em;text-align:justify}</style>`
+      + text.replace(/^\ufeff/, '').split(/\n\s*\n/).map(p => `<p>${esc(p.trim())}</p>`).join('');
+    frame.onload = () => { frame.contentWindow.focus(); frame.contentWindow.print(); };
+    document.body.append(frame);
+  };
+  $('results').append(button);
+}
+
 function offer(name, blob) {
   const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name, textContent: 'Tải ' + name });
   $('results').append(a);
 }
 
 $('go').onclick = async () => {
-  if (!$('txt').checked && !$('epub').checked) return status('Hãy chọn ít nhất một định dạng.');
+  if (!$('txt').checked && !$('epub').checked && !$('pdf').checked) return status('Hãy chọn ít nhất một định dạng.');
   if (tab === 'scan' && !source.length) return status('Hãy chọn sách trước.');
   if (tab === 'merge' && queue.length < 2) return status('Cần ít nhất 2 file để ghép.');
   busy = true;
@@ -87,6 +100,7 @@ $('go').onclick = async () => {
     const result = tab === 'scan' ? await convert() : { title: 'Sách ghép', ...await merge(queue, 'Sách ghép') };
     if ($('epub').checked) offer(result.title + '.epub', result.epub);
     if ($('txt').checked) offer(result.title + '.txt', new Blob([result.txt], { type: 'text/plain;charset=utf-8' }));
+    if ($('pdf').checked) offerPdf(result.title, result.txt);
     status('Xong rồi! Bấm để tải về.', 1);
   } catch (error) {
     console.error(error);

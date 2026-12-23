@@ -60,6 +60,7 @@ class MainActivity : Activity() {
     private lateinit var mergePage: LinearLayout
     private lateinit var txt: CheckBox
     private lateinit var epub: CheckBox
+    private lateinit var pdfBox: CheckBox
     private val tabs = mutableListOf<TextView>()
     private val queue = mutableListOf<Pair<String, Uri>>()
     private var source: Uri? = null
@@ -124,12 +125,12 @@ class MainActivity : Activity() {
     private fun divider(parent: LinearLayout) =
         parent.put(View(this).apply { setBackgroundColor(LINE) }, -1, 2, top = 18)
 
-    private fun check(value: String, key: String) = CheckBox(this).apply {
+    private fun check(value: String, key: String, initial: Boolean = true) = CheckBox(this).apply {
         text = value
         textSize = 16f
         setTextColor(INK)
         buttonTintList = ColorStateList.valueOf(GREEN)
-        isChecked = prefs.getBoolean(key, true)
+        isChecked = prefs.getBoolean(key, initial)
         setOnCheckedChangeListener { _, on -> prefs.edit().putBoolean(key, on).apply() }
     }
 
@@ -212,6 +213,8 @@ class MainActivity : Activity() {
         epub = check("Sách điện tử (.epub)", "epub")
         card.put(txt, -2, top = 6)
         card.put(epub, -2)
+        pdfBox = check("PDF", "pdf", false)
+        card.put(pdfBox, -2)
         divider(card)
 
         val state = row()
@@ -366,7 +369,8 @@ class MainActivity : Activity() {
 
     private fun start() {
         if (busy) return
-        val wanted = listOfNotNull("txt".takeIf { txt.isChecked }, "epub".takeIf { epub.isChecked })
+        val wanted = listOfNotNull("txt".takeIf { txt.isChecked }, "epub".takeIf { epub.isChecked },
+            "pdf".takeIf { pdfBox.isChecked })
         if (wanted.isEmpty()) return toast("Hãy chọn ít nhất một định dạng.")
         if (merging) {
             if (queue.size < 2) return toast("Cần ít nhất 2 file để ghép.")
@@ -394,7 +398,7 @@ class MainActivity : Activity() {
 
     /** Lưu vào thư mục đã chọn, mặc định là Downloads. */
     private fun save(file: File) {
-        val type = if (file.extension == "epub") "application/epub+zip" else "text/plain"
+        val type = when (file.extension) { "epub" -> "application/epub+zip"; "pdf" -> "application/pdf"; else -> "text/plain" }
         val tree = output()
         val target = if (tree != null) {
             val folder = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
@@ -427,7 +431,7 @@ class MainActivity : Activity() {
                         status.text = "$label $done/$total. Giữ app đang mở."
                     }
                 }.filter { it.extension in wanted }
-                check(files.isNotEmpty()) { "Định dạng đã chọn không xuất được (PDF trong file ghép chỉ ra EPUB)." }
+                check(files.isNotEmpty()) { "Định dạng đã chọn không xuất được (ghép từ PDF chỉ ra EPUB)." }
                 files.forEach { save(it) }
                 Result.success(files.map { it.name })
             } catch (e: Throwable) {

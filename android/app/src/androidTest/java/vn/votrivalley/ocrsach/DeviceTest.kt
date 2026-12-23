@@ -34,6 +34,7 @@ class DeviceTest {
         doc.close()
         val files = Engine(context).convert(pdf, true, "thu") { _, _ -> }
         assertTrue(files.all { it.length() > 0 })
+        assertTrue(files.any { it.extension == "pdf" })
         val bitmap = Bitmap.createBitmap(900, 200, Bitmap.Config.ARGB_8888)
         Canvas(bitmap).apply { drawColor(Color.WHITE); drawText(line, 40f, 120f, paint) }
         val engine = Engine(context)

@@ -78,6 +78,7 @@ def run():
     out = ctk.StringVar(value=data.get('outdir') or str(downloads if downloads.exists() else Path.home()))
     txt = ctk.BooleanVar(value=data.get('txt', True))
     epub = ctk.BooleanVar(value=data.get('epub', True))
+    extra = {k: ctk.BooleanVar(value=data.get(k, False)) for k in ('pdf', 'azw3')}
     font = lambda size=15, weight='normal': ctk.CTkFont('Segoe UI', size, weight)
 
     card = ctk.CTkFrame(root, fg_color=CARD, corner_radius=28)
@@ -106,7 +107,8 @@ def run():
             os.startfile(path)
 
     def remember(results):
-        data.update(outdir=out.get(), txt=txt.get(), epub=epub.get())
+        data.update(outdir=out.get(), txt=txt.get(), epub=epub.get(), pdf=extra['pdf'].get(),
+                    azw3=extra['azw3'].get())
         stamp = datetime.now().strftime('%d/%m/%Y %H:%M')
         data['history'] = ([dict(time=stamp, path=str(p)) for p in results] + data.get('history', []))[:40]
         save_data(data)
@@ -312,15 +314,16 @@ def run():
     line(scan, 3)
     row_label(scan, 4, 'Định dạng đầu ra')
     boxes = cell(scan, 4)
-    check(boxes, 'Văn bản (.txt)', txt).pack(side='left', padx=(0, 34))
-    check(boxes, 'Sách điện tử (.epub)', epub).pack(side='left')
+    for text, var in (('Văn bản (.txt)', txt), ('EPUB', epub), ('PDF', extra['pdf']), ('AZW3 (Kindle)', extra['azw3'])):
+        check(boxes, text, var).pack(side='left', padx=(0, 28))
     line(scan, 5)
 
     def start():
-        if not src[0] or not (txt.get() or epub.get()):
+        more = [k for k, v in extra.items() if v.get()]
+        if not src[0] or not (txt.get() or epub.get() or more):
             return messagebox.showwarning('Votri Valley Books', 'Hãy chọn sách và ít nhất một định dạng.')
         args = (src[0], out.get(), txt.get(), epub.get())
-        start_job(scan_area, lambda progress: ocr_sach.convert(*args, progress=progress), remember)
+        start_job(scan_area, lambda progress: ocr_sach.convert(*args, progress=progress, extra=more), remember)
 
     scan_area = action_area(scan, 6, ' Bắt đầu OCR', start)
 
@@ -373,9 +376,9 @@ def run():
                  border_width=0, corner_radius=12, text_color=INK).pack(side='left', fill='x', expand=True)
     line(join, 3, 10)
     row_label(join, 4, 'Định dạng đầu ra')
-    jfmt = {k: ctk.BooleanVar(value=k == 'epub') for k in ('epub', 'txt', 'pdf')}
+    jfmt = {k: ctk.BooleanVar(value=k == 'epub') for k in ('epub', 'txt', 'pdf', 'azw3')}
     jbox = cell(join, 4)
-    for k, label in (('epub', 'EPUB'), ('txt', 'TXT'), ('pdf', 'PDF (chỉ ghép từ PDF)')):
+    for k, label in (('epub', 'EPUB'), ('txt', 'TXT'), ('pdf', 'PDF'), ('azw3', 'AZW3 (Kindle)')):
         check(jbox, label, jfmt[k]).pack(side='left', padx=(0, 30))
     line(join, 5, 10)
 

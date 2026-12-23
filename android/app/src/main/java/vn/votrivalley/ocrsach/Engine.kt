@@ -103,8 +103,10 @@ class Engine(private val context: Context) {
         val txt = File(out, "$title.txt").apply { writeText(Cleaner.toText(title, chapters)) }
         val epub = File(out, "$title.epub")
         epub.outputStream().use { s -> Epub.write(s, title, chapters) { File(images, "$it.jpg").readBytes() } }
+        val pdf = File(out, "$title.pdf")
+        writePdf(pdf, chapters) { File(images, "$it.jpg").readBytes() }
         images.deleteRecursively()
-        return listOf(epub, txt)
+        return listOf(epub, txt, pdf)
     }
 
     /** sources: (tên gốc, file tạm). */
@@ -113,6 +115,7 @@ class Engine(private val context: Context) {
         val epub = File(out, "$title.epub")
         val text = StringBuilder("\uFEFF")
         var skipped = false
+        val chapters = mutableListOf<Chapter>()
         EpubWriter(epub.outputStream(), title).use { w ->
             sources.forEachIndexed { n, (name, file) ->
                 progress(n, sources.size)
@@ -121,7 +124,9 @@ class Engine(private val context: Context) {
                 when (name.substringAfterLast('.').lowercase()) {
                     "epub" -> {
                         Epub.append(w, file, "b$n/", label)
-                        Epub.text(file).forEach { text.append(it).append("\n\n") }
+                        val parts = Epub.text(file)
+                        parts.forEach { text.append(it).append("\n\n") }
+                        chapters.add(Chapter(label, parts.map { Block("p", it) }.toMutableList()))
                     }
                     "txt" -> {
                         val raw = file.readText().removePrefix("\uFEFF").replace("\r\n", "\n")
@@ -131,6 +136,8 @@ class Engine(private val context: Context) {
                         w.chapter("b$n/text.xhtml", label, "<h1>${esc(label)}</h1>$body")
                         w.entry(label, "b$n/text.xhtml")
                         text.append(raw.trim()).append("\n\n")
+                        chapters.add(Chapter(label, raw.split(split).filter { it.isNotBlank() }
+                            .map { Block("p", it.trim()) }.toMutableList()))
                     }
                     "pdf" -> withPdf(file) { r ->
                         val body = StringBuilder("<h1>${esc(label)}</h1>")
@@ -147,7 +154,9 @@ class Engine(private val context: Context) {
             }
         }
         if (skipped) return listOf(epub)  // PDF chỉ có ảnh trong EPUB, TXT sẽ thiếu nên không xuất
-        return listOf(epub, File(out, "$title.txt").apply { writeText(text.toString()) })
+        val pdf = File(out, "$title.pdf")
+        writePdf(pdf, chapters) { ByteArray(0) }
+        return listOf(epub, File(out, "$title.txt").apply { writeText(text.toString()) }, pdf)
     }
 
     private fun output() = File(context.cacheDir, "out").apply { deleteRecursively(); mkdirs() }

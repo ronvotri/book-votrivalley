@@ -1,9 +1,10 @@
 """Ghép nhiều file EPUB / TXT / PDF thành một."""
-import html, io, posixpath, re, uuid, zipfile
+import html, io, posixpath, re, tempfile, uuid, zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import quote, unquote
 from xml.etree import ElementTree as ET
+import xuat
 from ocr_sach import free_path
 
 OPF = '{http://www.idpf.org/2007/opf}'
@@ -234,8 +235,9 @@ def merge(files, outdir, name, formats, progress=lambda m, p: None):
     bad = [f.name for f in files if f.suffix.lower() not in ('.epub', '.txt', '.pdf')]
     if bad:
         raise RuntimeError('Không hỗ trợ: ' + ', '.join(bad))
-    if 'pdf' in formats and any(f.suffix.lower() != '.pdf' for f in files):
-        raise RuntimeError('Chỉ xuất được PDF khi tất cả file đầu vào đều là PDF.')
+    all_pdf = all(f.suffix.lower() == '.pdf' for f in files)
+    if 'azw3' in formats or ('pdf' in formats and not all_pdf):
+        xuat.find_calibre()
     name = re.sub(r'[<>:"/\\|?*]', '_', name).strip() or 'Sách ghép'
     outdir = Path(outdir)
     outdir.mkdir(parents=True, exist_ok=True)
@@ -247,8 +249,14 @@ def merge(files, outdir, name, formats, progress=lambda m, p: None):
                 merge_epub(files, out, name, progress)
             elif fmt == 'txt':
                 notes += merge_txt(files, out, progress)
+            elif fmt == 'pdf' and all_pdf:
+                merge_pdf(files, out, progress)  # ghép thẳng, giữ nguyên chất lượng
             else:
-                merge_pdf(files, out, progress)
+                with tempfile.TemporaryDirectory() as tmp:
+                    book = Path(tmp) / 'ghep.epub'
+                    merge_epub(files, book, name, progress)
+                    progress(f'Đang xuất {fmt.upper()}...', 95)
+                    xuat.calibre(book, out)
         except Exception:
             out.unlink(missing_ok=True)
             raise

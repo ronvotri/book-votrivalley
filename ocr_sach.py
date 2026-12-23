@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import unquote
 from PIL import Image
-import bocuc
+import bocuc, xuat
 
 APP = Path(sys.executable if getattr(sys, 'frozen', False) else __file__).resolve().parent
 TESSDATA = APP / 'tessdata'
@@ -189,7 +189,9 @@ def free_path(path):
     return p
 
 
-def convert(src, outdir, want_txt, want_epub, lang='vie', progress=lambda msg, pct: print(msg)):
+def convert(src, outdir, want_txt, want_epub, lang='vie', progress=lambda msg, pct: print(msg), extra=()):
+    if extra:
+        xuat.find_calibre()  # báo thiếu Calibre ngay, trước khi OCR lâu
     tess = find_tesseract()
     if not (TESSDATA / f'{lang}.traineddata').exists():
         raise RuntimeError(f'Thiếu file {TESSDATA / (lang + ".traineddata")}')
@@ -240,6 +242,15 @@ def convert(src, outdir, want_txt, want_epub, lang='vie', progress=lambda msg, p
         p = free_path(outdir / f'{title} - OCR.epub')
         write_epub(p, title, chapters, cover, pictures)
         results.append(p)
+    if extra:
+        with tempfile.TemporaryDirectory() as tmp:
+            book = Path(tmp) / 'sach.epub'
+            write_epub(book, title, chapters, cover, pictures)
+            for fmt in extra:
+                progress(f'Đang xuất {fmt.upper()}...', None)
+                p = free_path(outdir / f'{title} - OCR.{fmt}')
+                xuat.calibre(book, p)
+                results.append(p)
     return results, notes
 
 
