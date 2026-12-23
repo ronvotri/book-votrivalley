@@ -23,6 +23,8 @@ const choose = files => {
 $('book').onchange = e => choose(e.target.files);
 $('images').onchange = e => choose(e.target.files);
 
+// tên file ghép lấy theo quyển đầu tiên
+const joined = () => `${queue[0].name.replace(/\.[^.]+$/, '')} (ghép)`;
 const showQueue = () => $('queue').replaceChildren(...queue.map(f => Object.assign(document.createElement('li'), { textContent: f.name })));
 $('parts').onchange = e => { queue.push(...e.target.files); e.target.value = ''; showQueue(); };
 $('clear').onclick = () => { if (!busy) { queue = []; showQueue(); } };
@@ -97,7 +99,7 @@ $('go').onclick = async () => {
   $('go').disabled = true;
   $('results').replaceChildren();
   try {
-    const result = tab === 'scan' ? await convert() : { title: 'Sách ghép', ...await merge(queue, 'Sách ghép') };
+    const result = tab === 'scan' ? await convert() : { title: joined(), ...await merge(queue, joined()) };
     if ($('epub').checked) offer(result.title + '.epub', result.epub);
     if ($('txt').checked) offer(result.title + '.txt', new Blob([result.txt], { type: 'text/plain;charset=utf-8' }));
     if ($('pdf').checked) offerPdf(result.title, result.txt);

@@ -424,7 +424,7 @@ class MainActivity : Activity() {
             val items = queue.toList()
             run("Đang ghép", wanted) { progress ->
                 val files = items.mapIndexed { i, f -> f.first to copy(f.second, File(cacheDir, "in$i")) }
-                Engine(this).merge(files, "Sách ghép", progress)
+                Engine(this).merge(files, "${items[0].first.substringBeforeLast('.')} (ghép)", progress)
             }
         } else {
             val uri = source ?: return toast("Hãy chọn sách trước.")

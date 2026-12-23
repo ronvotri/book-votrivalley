@@ -340,7 +340,14 @@ def run():
                     selectbackground=GREEN, selectforeground='white')
     lb.grid(row=0, column=0, sticky='nsew')
 
+    name = ctk.StringVar(value='')
+    suggested = ['']
+
     def refresh(sel=()):
+        # gợi ý tên theo quyển đầu, không đè tên người dùng tự đặt
+        if name.get() in ('', suggested[0]):
+            suggested[0] = f'{Path(files[0]).stem} (ghép)' if files else ''
+            name.set(suggested[0])
         lb.delete(0, 'end')
         for i, p in enumerate(files, 1):
             lb.insert('end', f'{i}. {p.name}')
@@ -371,7 +378,6 @@ def run():
         soft(side, text, cmd, width=100, height=32).pack(pady=(0, 4))
     line(join, 1, 10)
     row_label(join, 2, 'Tên file ghép')
-    name = ctk.StringVar(value='Sách ghép')
     ctk.CTkEntry(cell(join, 2), textvariable=name, height=40, width=420, font=font(), fg_color=FIELD,
                  border_width=0, corner_radius=12, text_color=INK).pack(side='left', fill='x', expand=True)
     line(join, 3, 10)

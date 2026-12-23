@@ -238,7 +238,7 @@ def merge(files, outdir, name, formats, progress=lambda m, p: None):
     all_pdf = all(f.suffix.lower() == '.pdf' for f in files)
     if 'azw3' in formats or ('pdf' in formats and not all_pdf):
         xuat.find_calibre()
-    name = re.sub(r'[<>:"/\\|?*]', '_', name).strip() or 'Sách ghép'
+    name = re.sub(r'[<>:"/\\|?*]', '_', name).strip() or f'{Path(files[0]).stem} (ghép)'
     outdir = Path(outdir)
     outdir.mkdir(parents=True, exist_ok=True)
     results, notes = [], []
