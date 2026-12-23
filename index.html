@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Votri Valley Books</title>
+<link rel="icon" href="cat.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header>
+    <img src="logo.png" alt="Votri Valley" class="logo">
+    <h1>Votri Valley Books <img src="cat.png" alt="" class="cat"></h1>
+    <p class="note">Sách được xử lý ngay trong trình duyệt của bạn, không tải lên máy chủ nào.</p>
+    <nav><button type="button" data-tab="scan" class="on">Chuyển sách</button><button type="button" data-tab="merge">Ghép file</button></nav>
+  </header>
+
+  <section id="scan">
+    <h2>Sách scan</h2>
+    <p class="field" id="chosen">Chưa chọn sách</p>
+    <div class="row">
+      <label class="soft"><img src="folder.png" alt="">Chọn file<input type="file" id="book" accept=".pdf,.epub" hidden></label>
+      <label class="soft"><img src="image.png" alt="">Chọn các ảnh<input type="file" id="images" accept="image/*" multiple hidden></label>
+    </div>
+  </section>
+
+  <section id="merge" hidden>
+    <h2>File cần ghép (theo thứ tự)</h2>
+    <ol class="field" id="queue"></ol>
+    <div class="row">
+      <label class="soft"><img src="folder.png" alt="">Thêm file<input type="file" id="parts" accept=".epub,.txt" multiple hidden></label>
+      <button type="button" class="soft" id="clear"><img src="file.png" alt="">Xóa hết</button>
+    </div>
+  </section>
+
+  <h2>Định dạng đầu ra</h2>
+  <div class="checks">
+    <label><input type="checkbox" id="txt" checked> Văn bản (.txt)</label>
+    <label><input type="checkbox" id="epub" checked> Sách điện tử (.epub)</label>
+  </div>
+  <div class="state"><span id="status">Sẵn sàng</span><span id="percent">0%</span></div>
+  <progress id="bar" max="1" value="0"></progress>
+  <button type="button" id="go">▶ Bắt đầu OCR</button>
+  <div id="results"></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<script src="core.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
