@@ -25,12 +25,12 @@ class CoreTest {
     }
 
     @Test fun writeAndMergeEpub() {
-        val a = File.createTempFile("a", ".epub")
+        val a = File.createTempFile("sach", ".epub")
         a.outputStream().use { s ->
             Epub.write(s, "Sách <A>", listOf(Chapter("Một & hai", mutableListOf(Block("p", "Xin chào"))))) { ByteArray(0) }
         }
         assertTrue("Xin chào" in Epub.text(a))
-        val merged = File.createTempFile("m", ".epub")
+        val merged = File.createTempFile("ghep", ".epub")
         EpubWriter(merged.outputStream(), "Ghép").use { w ->
             Epub.append(w, a, "b0/", "A")
             Epub.append(w, a, "b1/", "B")
