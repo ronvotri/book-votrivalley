@@ -47,11 +47,14 @@ const coverChoice = () => tab === 'merge' && $('covermode').value === 'book'
   ? { mode: 'book', index: +$('coverbook').value } : { mode: $('covermode').value, file: newCover };
 
 // nhớ lựa chọn làm sạch giữa các lần mở
-$('clean').checked = localStorage.getItem('clean') !== '0';
+for (const id of ['ads', 'typos']) {
+  $(id).checked = localStorage.getItem(id) !== '0';
+  $(id).onchange = () => localStorage.setItem(id, $(id).checked ? '1' : '0');
+}
 $('rules').value = localStorage.getItem('rules') || '';
-$('clean').onchange = () => localStorage.setItem('clean', $('clean').checked ? '1' : '0');
 $('rules').oninput = () => localStorage.setItem('rules', $('rules').value);
-const cleanRules = () => $('clean').checked ? $('rules').value : null;
+const cleanRules = () => $('ads').checked || $('typos').checked
+  ? { text: $('rules').value, ads: $('ads').checked, typos: $('typos').checked } : null;
 
 $('discord').onclick = () => DISCORD ? window.open(DISCORD, '_blank', 'noopener') : status('Link Discord sẽ được cập nhật sau.');
 $('donate').onclick = () => $('support').showModal();
@@ -136,7 +139,7 @@ $('go').onclick = async () => {
   if (tab === 'scan' && !source.length) return status('Hãy chọn sách trước.');
   if (tab === 'merge') {
     const mode = $('covermode').value;
-    if (!queue.length || (queue.length < 2 && mode === 'book' && !$('clean').checked)) return status('Cần ít nhất 2 file để ghép (1 file nếu chỉ thay bìa).');
+    if (!queue.length || (queue.length < 2 && mode === 'book' && !cleanRules())) return status('Cần ít nhất 2 file để ghép (1 file nếu chỉ thay bìa).');
     if (mode !== 'book' && !newCover) return status('Hãy chọn ảnh bìa mới.');
   }
   busy = true;

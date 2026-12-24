@@ -78,7 +78,8 @@ class MainActivity : Activity() {
     private lateinit var txt: CheckBox
     private lateinit var epub: CheckBox
     private lateinit var pdfBox: CheckBox
-    private lateinit var cleanBox: CheckBox
+    private lateinit var adsBox: CheckBox
+    private lateinit var typosBox: CheckBox
     private val tabs = mutableListOf<TextView>()
     private val queue = mutableListOf<Pair<String, Uri>>()
     private var source: Uri? = null
@@ -253,8 +254,10 @@ class MainActivity : Activity() {
         divider(card)
 
         card.put(text("Làm sạch chữ", 19f, true), top = 16)
-        cleanBox = check("Xóa watermark, sửa lỗi dễ thấy", "clean")
-        card.put(cleanBox, -2, top = 6)
+        adsBox = check("Xóa watermark", "ads")
+        card.put(adsBox, -2, top = 6)
+        typosBox = check("Sửa lỗi chính tả", "typos")
+        card.put(typosBox, -2)
         card.put(link("Từ cần xóa / sửa") { editRules() }, -2)
         divider(card)
 
@@ -401,7 +404,8 @@ class MainActivity : Activity() {
         } else startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(DISCORD)))
     }
 
-    private fun cleanRules(): String? = if (cleanBox.isChecked) prefs.getString("rules", "") else null
+    private fun cleanRules(): Rules? = if (!adsBox.isChecked && !typosBox.isChecked) null
+    else Rules(prefs.getString("rules", "")!!, adsBox.isChecked, typosBox.isChecked)
 
     private fun editRules() {
         val input = EditText(this).apply {

@@ -110,7 +110,7 @@ class Engine(private val context: Context) {
     }
 
     fun convert(file: File, isPdf: Boolean, title: String, newCover: File? = null,
-                rules: String? = null, progress: (Int, Int) -> Unit): List<File> {
+                rules: Rules? = null, progress: (Int, Int) -> Unit): List<File> {
         val texts = mutableListOf<String>()
         val pictures = mutableSetOf<Int>()
         val images = File(context.cacheDir, "pages").apply { deleteRecursively(); mkdirs() }
@@ -155,7 +155,7 @@ class Engine(private val context: Context) {
     /** sources: (tên gốc, file tạm). */
     /** mode: "book" (bìa quyển thứ index), "new" (chèn bìa mới) hoặc "replace" (bỏ bìa cũ). */
     fun merge(sources: List<Pair<String, File>>, title: String, mode: String = "book", index: Int = 0,
-              newCover: File? = null, rules: String? = null, progress: (Int, Int) -> Unit): List<File> {
+              newCover: File? = null, rules: Rules? = null, progress: (Int, Int) -> Unit): List<File> {
         val strip = mode == "replace"
         val tidy = rules?.let { Tidy(it, sourcePages(sources)) }
         fun clean(list: List<String>) = tidy?.list(list) ?: list

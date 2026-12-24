@@ -12,12 +12,12 @@ NG = re.compile(rf'(?<![\w])([a-z{VIET}]*[aeiouy{VIET}]n)[69](?![\w])', re.I)
 
 
 def parse_rules(text):
-    """Mỗi dòng: chữ cần xóa, hoặc sai=đúng."""
+    """Mỗi dòng: chữ cần xóa (thuộc phần watermark), hoặc sai=đúng (thuộc phần sửa lỗi)."""
     rules = []
     for line in (text or '').splitlines():
-        old, _, new = line.strip().partition('=')
+        old, sep, new = line.strip().partition('=')
         if len(old.strip()) > 1:
-            rules.append((re.compile(r'\s+'.join(map(re.escape, old.split())), re.I), new.strip()))
+            rules.append((re.compile(r'\s+'.join(map(re.escape, old.split())), re.I), new.strip(), bool(sep)))
     return rules
 
 
@@ -31,8 +31,12 @@ def key(line):
 
 class Cleaner:
     def __init__(self, extra='', pages=()):
-        """pages: danh sách trang, mỗi trang là list các dòng, dùng để nhận ra dòng lặp."""
-        self.rules = parse_rules(extra)
+        """extra: danh sách riêng, hoặc (danh sách, xóa watermark, sửa lỗi).
+        pages: danh sách trang, mỗi trang là list các dòng, dùng để nhận ra dòng lặp."""
+        extra, self.ads, self.typos = extra if isinstance(extra, tuple) else (extra, True, True)
+        self.rules = [(p, new) for p, new, fix in parse_rules(extra) if (self.typos if fix else self.ads)]
+        if not self.ads:
+            pages = ()
         self.repeated, self.domains = set(), set()
         if pages:
             lines, sites = Counter(), Counter()
@@ -46,12 +50,13 @@ class Cleaner:
     def text(self, value):
         if key(value) in self.repeated:
             return ''
-        out = ADS.sub('', value)
+        out = ADS.sub('', value) if self.ads else value
         if self.domains:
             out = re.sub(rf'(?:(?<![\w/])\d{{1,4}}\s+)?{URL}',
                          lambda m: '' if domain(re.search(URL, m[0], re.I)[0]) in self.domains else m[0],
                          out, flags=re.I)
-        out = NG.sub(lambda m: m[1] + ('G' if m[1].isupper() else 'g'), out)
+        if self.typos:
+            out = NG.sub(lambda m: m[1] + ('G' if m[1].isupper() else 'g'), out)
         for pattern, new in self.rules:
             out = pattern.sub(lambda _: new, out)
         if out != value:

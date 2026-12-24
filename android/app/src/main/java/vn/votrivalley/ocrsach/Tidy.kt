@@ -1,10 +1,16 @@
 package vn.votrivalley.ocrsach
 
 /** Làm sạch chữ: bỏ watermark và dòng lặp, sửa vài lỗi OCR chắc chắn, áp danh sách riêng (cùng quy tắc với loc.py). */
-class Tidy(extra: String = "", pages: List<List<String>> = emptyList()) {
-    private val rules = extra.lines().map { it.trim() }.mapNotNull { line ->
+/** Lựa chọn của người dùng: danh sách riêng, có xóa watermark không, có sửa lỗi không. */
+data class Rules(val text: String = "", val ads: Boolean = true, val typos: Boolean = true)
+
+class Tidy(private val options: Rules = Rules(), pages: List<List<String>> = emptyList()) {
+    constructor(text: String) : this(Rules(text))
+
+    private val rules = options.text.lines().map { it.trim() }.mapNotNull { line ->
         val old = line.substringBefore('=').trim()
-        if (old.length < 2) null else
+        // chữ cần xóa thuộc phần watermark, sai=đúng thuộc phần sửa lỗi
+        if (old.length < 2 || !(if ('=' in line) options.typos else options.ads)) null else
             Regex("(?iu)" + old.split(Regex("\\s+")).joinToString("\\s+") { Regex.escape(it) }) to
                 line.substringAfter('=', "").trim()
     }
@@ -12,19 +18,20 @@ class Tidy(extra: String = "", pages: List<List<String>> = emptyList()) {
     private val marks: Set<String>
 
     init {
-        val need = maxOf(5, pages.size / 4)
-        repeated = pages.flatMap { p -> p.map(::key).filter { it.length >= 12 }.toSet() }
+        val source = if (options.ads) pages else emptyList()
+        val need = maxOf(5, source.size / 4)
+        repeated = source.flatMap { p -> p.map(::key).filter { it.length >= 12 }.toSet() }
             .groupingBy { it }.eachCount().filterValues { it >= need }.keys
         // một địa chỉ lặp nhiều trang là watermark
-        marks = pages.flatMap { p -> p.flatMap { l -> url.findAll(l).map { domain(it.value) }.toList() }.toSet() }
+        marks = source.flatMap { p -> p.flatMap { l -> url.findAll(l).map { domain(it.value) }.toList() }.toSet() }
             .groupingBy { it }.eachCount().filterValues { it >= 3 }.keys
     }
 
     fun text(value: String): String {
         if (key(value) in repeated) return ""
-        var out = ads.replace(value, "")
+        var out = if (options.ads) ads.replace(value, "") else value
         if (marks.isNotEmpty()) out = numberedUrl.replace(out) { if (domain(it.groupValues[1]) in marks) "" else it.value }
-        out = ng.replace(out) { m ->
+        if (options.typos) out = ng.replace(out) { m ->
             val word = m.groupValues[1]
             word + if (word == word.uppercase()) "G" else "g"
         }

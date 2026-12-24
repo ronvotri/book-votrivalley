@@ -232,7 +232,8 @@ def run():
         f.grid(row=row, column=1, sticky='ew')
         return f
 
-    clean_on = ctk.BooleanVar(value=data.get('clean', True))
+    ads_on = ctk.BooleanVar(value=data.get('ads', True))
+    typos_on = ctk.BooleanVar(value=data.get('typos', True))
 
     def edit_rules():
         d = dialog('Từ cần xóa hoặc sửa', 420)
@@ -253,13 +254,14 @@ def run():
     def clean_row(master, row):
         row_label(master, row, 'Làm sạch chữ')
         f = cell(master, row)
-        check(f, 'Xóa watermark, sửa lỗi dễ thấy', clean_on).pack(side='left', padx=(0, 16))
+        check(f, 'Xóa watermark', ads_on).pack(side='left', padx=(0, 16))
+        check(f, 'Sửa lỗi chính tả', typos_on).pack(side='left', padx=(0, 16))
         soft(f, 'Từ cần xóa / sửa', edit_rules, width=150, height=32).pack(side='left')
 
     def clean_value():
-        data['clean'] = clean_on.get()
+        ads, typos = data['ads'], data['typos'] = ads_on.get(), typos_on.get()
         save_data(data)
-        return data.get('rules', '') if clean_on.get() else None
+        return (data.get('rules', ''), ads, typos) if ads or typos else None
 
     def check(master, text, var):
         return ctk.CTkCheckBox(master, text=text, variable=var, font=font(), text_color=INK, fg_color=GREEN,

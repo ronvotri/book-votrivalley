@@ -74,10 +74,13 @@ const domain = u => u.toLowerCase().replace(/\s/g, '').replace(/^https?:\/\/|^ww
 const lineKey = l => l.toLowerCase().replace(/[^\p{L}]+/gu, ' ').trim();
 const escapeRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+// extra: danh sách riêng, hoặc { text, ads, typos }
 function cleaner(extra = '', pages = []) {
-  const rules = extra.split('\n').map(l => l.trim()).map(l => {
+  const { text = '', ads = true, typos = true } = typeof extra === 'string' ? { text: extra } : extra;
+  if (!ads) pages = [];
+  const rules = text.split('\n').map(l => l.trim()).map(l => {
     const at = l.indexOf('='), old = (at < 0 ? l : l.slice(0, at)).trim();
-    return old.length > 1 && [new RegExp(old.split(/\s+/).map(escapeRe).join('\\s+'), 'giu'), at < 0 ? '' : l.slice(at + 1).trim()];
+    return old.length > 1 && (at < 0 ? ads : typos) && [new RegExp(old.split(/\s+/).map(escapeRe).join('\\s+'), 'giu'), at < 0 ? '' : l.slice(at + 1).trim()];
   }).filter(Boolean);
   const lines = new Map(), sites = new Map();
   const bump = (map, k) => map.set(k, (map.get(k) || 0) + 1);
@@ -90,9 +93,9 @@ function cleaner(extra = '', pages = []) {
   const marks = new Set([...sites].filter(([, n]) => n >= 3).map(([k]) => k));
   return value => {
     if (repeated.has(lineKey(value))) return '';
-    let out = value.replace(new RegExp(PAGE_NO + PROMO + URL_RE, 'giu'), '');
+    let out = ads ? value.replace(new RegExp(PAGE_NO + PROMO + URL_RE, 'giu'), '') : value;
     if (marks.size) out = out.replace(new RegExp(PAGE_NO + '(' + URL_RE + ')', 'giu'), (m, u) => marks.has(domain(u)) ? '' : m);
-    out = out.replace(NG, (_, w) => w + (w === w.toUpperCase() ? 'G' : 'g'));
+    if (typos) out = out.replace(NG, (_, w) => w + (w === w.toUpperCase() ? 'G' : 'g'));
     for (const [re, to] of rules) out = out.replace(re, () => to);
     return out === value ? value : out.replace(/[ \t]{2,}/g, ' ').trim();
   };

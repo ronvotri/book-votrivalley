@@ -34,6 +34,12 @@ class CoreTest {
         assertEquals("<body><p>Xong</p></body>", tidy.xhtml("<body><p>Xong</p><p>Xem thêm sách tại www.abc.vn</p></body>"))
     }
 
+    @Test fun watermarkAndTypoOptionsAreSeparate() {
+        val line = "Khôn6 sai. Xem Thêm Ebook Https://www.Tbooks.Cloud"
+        assertEquals("Khôn6 sai.", Tidy(Rules(typos = false)).text(line))
+        assertEquals("Không sai. Xem Thêm Ebook Https://www.Tbooks.Cloud", Tidy(Rules(ads = false)).text(line))
+    }
+
     @Test fun writeAndMergeEpub() {
         val a = File.createTempFile("sach", ".epub")
         a.outputStream().use { s ->
