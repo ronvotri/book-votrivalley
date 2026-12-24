@@ -5,7 +5,7 @@ package vn.votrivalley.ocrsach
 data class Rules(val text: String = "", val ads: Boolean = true, val typos: Boolean = true)
 
 class Tidy(private val options: Rules = Rules(), pages: List<List<String>> = emptyList()) {
-    constructor(text: String) : this(Rules(text))
+    constructor(text: String, pages: List<List<String>> = emptyList()) : this(Rules(text), pages)
 
     private val rules = options.text.lines().map { it.trim() }.mapNotNull { line ->
         val old = line.substringBefore('=').trim()
