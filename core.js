@@ -64,6 +64,48 @@ function chapters(texts) {
   return out.filter(c => c.blocks.length || c.title !== 'Đầu sách');
 }
 
+// Làm sạch: bỏ watermark và dòng lặp, sửa vài lỗi OCR chắc chắn, áp danh sách riêng (cùng quy tắc với loc.py)
+const URL_RE = String.raw`(?:https?\s*:\s*\/\s*\/\s*(?:www\s*\.\s*)?|www\s*\.\s*)[\w-]+(?:\.[\w-]+)+(?:\/[\w./?=&%#-]*[\w/])?`;
+const PROMO = String.raw`(?:(?:xem|tải|đọc|download)(?:\s+thêm)?(?:\s+(?:nhiều\s+)?(?:e-?book|sách|truyện))(?:\s+(?:miễn\s+phí|hay))?(?:\s+(?:tại|ở))?\s*[:\-]?\s*)`;
+const PAGE_NO = String.raw`(?:(?<![\p{L}\p{N}_/])\d{1,4}\s+)?`;
+const VIET = 'àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ';
+const NG = new RegExp(String.raw`(?<![\p{L}\p{N}_])([a-z${VIET}]*[aeiouy${VIET}]n)[69](?![\p{L}\p{N}_])`, 'giu');
+const domain = u => u.toLowerCase().replace(/\s/g, '').replace(/^https?:\/\/|^www\.|\/.*$/g, '');
+const lineKey = l => l.toLowerCase().replace(/[^\p{L}]+/gu, ' ').trim();
+const escapeRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+function cleaner(extra = '', pages = []) {
+  const rules = extra.split('\n').map(l => l.trim()).map(l => {
+    const at = l.indexOf('='), old = (at < 0 ? l : l.slice(0, at)).trim();
+    return old.length > 1 && [new RegExp(old.split(/\s+/).map(escapeRe).join('\\s+'), 'giu'), at < 0 ? '' : l.slice(at + 1).trim()];
+  }).filter(Boolean);
+  const lines = new Map(), sites = new Map();
+  const bump = (map, k) => map.set(k, (map.get(k) || 0) + 1);
+  for (const page of pages) {
+    new Set(page.map(lineKey).filter(k => k.length >= 12)).forEach(k => bump(lines, k));
+    new Set(page.flatMap(l => (l.match(new RegExp(URL_RE, 'gi')) || []).map(domain))).forEach(d => bump(sites, d));
+  }
+  const need = Math.max(5, Math.floor(pages.length / 4));
+  const repeated = new Set([...lines].filter(([, n]) => n >= need).map(([k]) => k));
+  const marks = new Set([...sites].filter(([, n]) => n >= 3).map(([k]) => k));
+  return value => {
+    if (repeated.has(lineKey(value))) return '';
+    let out = value.replace(new RegExp(PAGE_NO + PROMO + URL_RE, 'giu'), '');
+    if (marks.size) out = out.replace(new RegExp(PAGE_NO + '(' + URL_RE + ')', 'giu'), (m, u) => marks.has(domain(u)) ? '' : m);
+    out = out.replace(NG, (_, w) => w + (w === w.toUpperCase() ? 'G' : 'g'));
+    for (const [re, to] of rules) out = out.replace(re, () => to);
+    return out === value ? value : out.replace(/[ \t]{2,}/g, ' ').trim();
+  };
+}
+
+// Làm sạch phần chữ của một trang XHTML, giữ nguyên thẻ
+function cleanXhtml(html, clean) {
+  const at = Math.max(0, html.indexOf('<body'));
+  return html.slice(0, at) + html.slice(at)
+    .replace(/>([^<]+)</g, (m, t) => t.trim() ? `>${clean(t)}<` : m)
+    .replace(/<(p|a)\b[^>]*>\s*<\/\1>/g, '');
+}
+
 const toText = (title, list) => '\ufeff' + title + '\n\n' + list.map(c => [c.title, ...c.blocks].join('\n\n')).join('\n\n\n') + '\n';
 
 const page = (title, body) => `<?xml version="1.0" encoding="utf-8"?><!DOCTYPE html><html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="vi"><head><title>${esc(title)}</title></head><body>${body}</body></html>`;
@@ -167,7 +209,23 @@ async function prepareCover(source, like) {
   return new Promise(done => canvas.toBlob(done, 'image/jpeg', 0.9));
 }
 
-async function merge(files, title, choice = { mode: 'book', index: 0 }) {
+async function sourcePages(files) {
+  const pages = [];
+  for (const f of files) {
+    if (f.name.toLowerCase().endsWith('.txt')) {
+      const parts = (await f.text()).split(/\r?\n\s*\n|\r?\n/);
+      for (let i = 0; i < parts.length; i += 15) pages.push(parts.slice(i, i + 15));
+      continue;
+    }
+    const book = await openEpub(f);
+    for (const s of book.spine) pages.push(htmlText(await book.read(s.path)));
+  }
+  return pages;
+}
+
+async function merge(files, title, choice = { mode: 'book', index: 0 }, rules = null) {
+  const clean = rules === null ? null : cleaner(rules, await sourcePages(files));
+  const tidy = list => clean ? list.map(clean).filter(Boolean) : list;
   const out = new Epub(title), text = [], strip = choice.mode === 'replace';
   const covers = [];
   for (const f of files) covers.push(await sourceCover(f));
@@ -184,8 +242,9 @@ async function merge(files, title, choice = { mode: 'book', index: 0 }) {
     if (file.name.toLowerCase().endsWith('.txt')) {
       const raw = (await file.text()).replace(/^\ufeff/, '').replace(/\r\n/g, '\n');
       const parts = raw.split(/\n\s*\n/.test(raw) ? /\n\s*\n/ : /\n/).filter(s => s.trim());
-      out.chapter(pre + 'text.xhtml', label, `<h1>${esc(label)}</h1>` + parts.map(p => `<p>${esc(p.trim())}</p>`).join(''));
-      text.push(raw.trim());
+      const kept = tidy(parts.map(p => p.trim()));
+      out.chapter(pre + 'text.xhtml', label, `<h1>${esc(label)}</h1>` + kept.map(p => `<p>${esc(p)}</p>`).join(''));
+      text.push(clean ? kept.join('\n\n') : raw.trim());
       continue;
     }
     const book = await openEpub(file);
@@ -207,9 +266,11 @@ async function merge(files, title, choice = { mode: 'book', index: 0 }) {
       out.add(pre + i.path, await book.read(i.path, 'uint8array'), i.type);
     }
     for (const [k, s] of book.spine.filter(s => !dropped.has(s.path)).entries()) {
-      out.add(pre + s.path, trimmed.get(s.path) ?? await book.read(s.path, 'uint8array'), s.type, true, s.props.split(' ').filter(p => p !== 'nav').join(' '));
+      let data = trimmed.get(s.path);
+      if (clean) data = cleanXhtml(data ?? await book.read(s.path), clean);
+      out.add(pre + s.path, data ?? await book.read(s.path, 'uint8array'), s.type, true, s.props.split(' ').filter(p => p !== 'nav').join(' '));
       if (k === 0) out.toc.push([label, pre + s.path]);
-      text.push(...htmlText(await book.read(s.path)));
+      text.push(...tidy(htmlText(await book.read(s.path))));
     }
   }
   return { epub: await out.blob(), txt: text.join('\n\n') + '\n' };
