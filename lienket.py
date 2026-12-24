@@ -1,5 +1,5 @@
 """Liên kết cộng đồng và thông tin ủng hộ."""
-DISCORD = ''  # dán link mời Discord vào đây
+DISCORD = 'https://discord.gg/z36Hb9775K'
 BANK = 'Vietcombank'
 OWNER = 'Le Ngoc Hung'
 ACCOUNT = '0161000887445'

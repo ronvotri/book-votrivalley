@@ -50,7 +50,7 @@ $('discord').onclick = () => DISCORD ? window.open(DISCORD, '_blank', 'noopener'
 $('donate').onclick = () => $('support').showModal();
 $('close').onclick = () => $('support').close();
 $('copy').onclick = async () => { await navigator.clipboard.writeText('0161000887445'); $('copy').textContent = 'Đã chép'; };
-const DISCORD = '';  // dán link mời Discord vào đây
+const DISCORD = 'https://discord.gg/z36Hb9775K';
 $('parts').onchange = e => { queue.push(...e.target.files); e.target.value = ''; showQueue(); };
 $('clear').onclick = () => { if (!busy) { queue = []; showQueue(); } };
 

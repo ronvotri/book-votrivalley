@@ -91,6 +91,8 @@ jobs:
 
           **Web:** https://ronvotri.github.io/book-votrivalley/
 
+          **Báo lỗi / góp ý:** https://discord.gg/z36Hb9775K
+
           Dấu vân tay khóa ký APK (SHA-256): `34ac17d16936da0b1520d2a6fdce5e3d5340467585f10fb54743f2e2708dfd50`
           NOTES
           gh release create "$GITHUB_REF_NAME" VotriValleyBooks-Windows.zip VotriValleyBooks-Android.apk --repo "$GITHUB_REPOSITORY" --title "Votri Valley Books $GITHUB_REF_NAME" --notes-file notes.md

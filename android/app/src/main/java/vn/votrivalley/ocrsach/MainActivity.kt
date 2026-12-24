@@ -47,7 +47,7 @@ private const val PICK_MERGE = 3
 private const val PICK_OUTPUT = 4
 private const val PICK_COVER = 5
 
-private const val DISCORD = ""  // dán link mời Discord vào đây
+private const val DISCORD = "https://discord.gg/z36Hb9775K"
 private const val ACCOUNT = "0161000887445"
 private const val DONATE_TEXT = "Mọi dự án mình làm vẫn sẽ miễn phí.\n\nNhưng nếu bạn thích những gì mình đang làm " +
     "và muốn giúp mình có thêm thời gian để phát triển, sửa lỗi và làm thêm nhiều dự án mới, bạn có thể ủng hộ tại:" +
