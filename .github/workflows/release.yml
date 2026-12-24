@@ -95,4 +95,7 @@ jobs:
 
           Dấu vân tay khóa ký APK (SHA-256): `34ac17d16936da0b1520d2a6fdce5e3d5340467585f10fb54743f2e2708dfd50`
           NOTES
+          # một lần: gộp về một bản v1.0 duy nhất
+          gh release delete v1.1 --cleanup-tag --yes --repo "$GITHUB_REPOSITORY"
+          gh release delete v1.0 --yes --repo "$GITHUB_REPOSITORY"
           gh release create "$GITHUB_REF_NAME" VotriValleyBooks-Windows.zip VotriValleyBooks-Android.apk --repo "$GITHUB_REPOSITORY" --title "Votri Valley Books $GITHUB_REF_NAME" --notes-file notes.md
