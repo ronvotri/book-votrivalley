@@ -46,6 +46,13 @@ $('coverfile').onchange = e => { newCover = e.target.files[0] || newCover; e.tar
 const coverChoice = () => tab === 'merge' && $('covermode').value === 'book'
   ? { mode: 'book', index: +$('coverbook').value } : { mode: $('covermode').value, file: newCover };
 
+// nhớ lựa chọn làm sạch giữa các lần mở
+$('clean').checked = localStorage.getItem('clean') !== '0';
+$('rules').value = localStorage.getItem('rules') || '';
+$('clean').onchange = () => localStorage.setItem('clean', $('clean').checked ? '1' : '0');
+$('rules').oninput = () => localStorage.setItem('rules', $('rules').value);
+const cleanRules = () => $('clean').checked ? $('rules').value : null;
+
 $('discord').onclick = () => DISCORD ? window.open(DISCORD, '_blank', 'noopener') : status('Link Discord sẽ được cập nhật sau.');
 $('donate').onclick = () => $('support').showModal();
 $('close').onclick = () => $('support').close();
@@ -90,7 +97,13 @@ async function convert() {
       texts.push((await worker.recognize(await book.get(i))).data.text.normalize('NFC'));
     }
     const title = source.length === 1 ? source[0].name.replace(/\.[^.]+$/, '') : 'Sách từ ảnh';
-    const list = chapters(texts), epub = new Epub(title);
+    const rules = cleanRules();
+    let body = texts;
+    if (rules !== null) {
+      const lines = texts.map(t => t.split('\n')), clean = cleaner(rules, lines);
+      body = lines.map(page => page.map(l => l.trim() ? clean(l) || null : l).filter(l => l !== null).join('\n'));
+    }
+    const list = chapters(body), epub = new Epub(title);
     const first = await book.get(0);
     await epub.cover(await prepareCover(newCover || first, first));
     list.forEach((c, i) => epub.chapter(`ch${i}.xhtml`, c.title, `<h1>${esc(c.title)}</h1>` + c.blocks.map(p => `<p>${esc(p)}</p>`).join('')));
@@ -123,14 +136,14 @@ $('go').onclick = async () => {
   if (tab === 'scan' && !source.length) return status('Hãy chọn sách trước.');
   if (tab === 'merge') {
     const mode = $('covermode').value;
-    if (!queue.length || (queue.length < 2 && mode === 'book')) return status('Cần ít nhất 2 file để ghép (1 file nếu chỉ thay bìa).');
+    if (!queue.length || (queue.length < 2 && mode === 'book' && !$('clean').checked)) return status('Cần ít nhất 2 file để ghép (1 file nếu chỉ thay bìa).');
     if (mode !== 'book' && !newCover) return status('Hãy chọn ảnh bìa mới.');
   }
   busy = true;
   $('go').disabled = true;
   $('results').replaceChildren();
   try {
-    const result = tab === 'scan' ? await convert() : { title: joined(), ...await merge(queue, joined(), coverChoice()) };
+    const result = tab === 'scan' ? await convert() : { title: joined(), ...await merge(queue, joined(), coverChoice(), cleanRules()) };
     if ($('epub').checked) offer(result.title + '.epub', result.epub);
     if ($('txt').checked) offer(result.title + '.txt', new Blob([result.txt], { type: 'text/plain;charset=utf-8' }));
     if ($('pdf').checked) offerPdf(result.title, result.txt);

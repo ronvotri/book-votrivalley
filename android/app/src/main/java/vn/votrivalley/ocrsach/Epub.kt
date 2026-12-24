@@ -207,8 +207,16 @@ object Epub {
             .flatMap { htmlText(String(read(zip, it))) }
     }
 
+    /** Chữ từng trang theo thứ tự đọc. */
+    fun pages(file: File): List<List<String>> = ZipFile(file).use { zip ->
+        val pkg = open(zip)
+        pkg.spine.map { pkg.items.getValue(it).path }.filter { zip.getEntry(it) != null }
+            .map { htmlText(String(read(zip, it))) }
+    }
+
     /** Chép toàn bộ một EPUB vào sách đang ghép, giữ nguyên định dạng. */
-    fun append(w: EpubWriter, file: File, prefix: String, label: String, strip: Boolean = false) {
+    fun append(w: EpubWriter, file: File, prefix: String, label: String, strip: Boolean = false,
+               tidy: Tidy? = null) {
         ZipFile(file).use { zip ->
             if (zip.getEntry("META-INF/encryption.xml") != null &&
                 Regex("xmlenc#(aes|tripledes)").containsMatchIn(String(read(zip, "META-INF/encryption.xml")))) {
@@ -245,7 +253,9 @@ object Epub {
                 val item = pkg.items.getValue(id)
                 if (zip.getEntry(item.path) == null || item.path in dropped) continue
                 val props = item.props.split(" ").filter { it != "nav" && it.isNotEmpty() }.joinToString(" ")
-                w.add(prefix + item.path, trimmed[item.path] ?: read(zip, item.path), item.type, inSpine = true,
+                var data = trimmed[item.path] ?: read(zip, item.path)
+                if (tidy != null) data = tidy.xhtml(String(data)).toByteArray()
+                w.add(prefix + item.path, data, item.type, inSpine = true,
                     props = props)
                 if (first) w.entry(label, prefix + item.path)
                 first = false

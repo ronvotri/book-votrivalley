@@ -28,6 +28,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
 import android.widget.CheckBox
+import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
@@ -77,6 +78,7 @@ class MainActivity : Activity() {
     private lateinit var txt: CheckBox
     private lateinit var epub: CheckBox
     private lateinit var pdfBox: CheckBox
+    private lateinit var cleanBox: CheckBox
     private val tabs = mutableListOf<TextView>()
     private val queue = mutableListOf<Pair<String, Uri>>()
     private var source: Uri? = null
@@ -250,6 +252,12 @@ class MainActivity : Activity() {
         }
         divider(card)
 
+        card.put(text("Làm sạch chữ", 19f, true), top = 16)
+        cleanBox = check("Xóa watermark, sửa lỗi dễ thấy", "clean")
+        card.put(cleanBox, -2, top = 6)
+        card.put(link("Từ cần xóa / sửa") { editRules() }, -2)
+        divider(card)
+
         card.put(text("Định dạng đầu ra", 19f, true), top = 16)
         txt = check("Văn bản (.txt)", "txt")
         epub = check("Sách điện tử (.epub)", "epub")
@@ -393,6 +401,22 @@ class MainActivity : Activity() {
         } else startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(DISCORD)))
     }
 
+    private fun cleanRules(): String? = if (cleanBox.isChecked) prefs.getString("rules", "") else null
+
+    private fun editRules() {
+        val input = EditText(this).apply {
+            setText(prefs.getString("rules", ""))
+            hint = "Sách được chia sẻ bởi nhóm ABC\nĐăm phần=Đàm phán"
+            minLines = 5
+            gravity = Gravity.TOP
+        }
+        AlertDialog.Builder(this).setTitle("Từ cần xóa hoặc sửa")
+            .setMessage("Mỗi dòng một mục. Gõ chữ cần xóa, hoặc viết sai=đúng để thay.")
+            .setView(column().apply { setPadding(dp(20), 0, dp(20), 0); put(input) })
+            .setPositiveButton("Lưu") { _, _ -> prefs.edit().putString("rules", input.text.toString()).apply() }
+            .setNegativeButton("Hủy", null).show()
+    }
+
     private fun showDonate() {
         val box = column().apply { setPadding(dp(20), dp(8), dp(20), 0) }
         box.put(text(DONATE_TEXT, 15f).apply { gravity = Gravity.CENTER })
@@ -506,7 +530,8 @@ class MainActivity : Activity() {
         if (wanted.isEmpty()) return toast("Hãy chọn ít nhất một định dạng.")
         if (merging) {
             val mode = listOf("book", "new", "replace")[coverMode.selectedItemPosition]
-            if (queue.isEmpty() || (queue.size < 2 && mode == "book")) {
+            val rules = cleanRules()
+            if (queue.isEmpty() || (queue.size < 2 && mode == "book" && rules == null)) {
                 return toast("Cần ít nhất 2 file để ghép (1 file nếu chỉ thay bìa).")
             }
             if (mode != "book" && newCover == null) return toast("Hãy chọn ảnh bìa mới.")
@@ -517,19 +542,20 @@ class MainActivity : Activity() {
                 val files = items.mapIndexed { i, f -> f.first to copy(f.second, File(cacheDir, "in$i")) }
                 val picture = if (mode == "book") null else copy(art!!, File(cacheDir, "cover"))
                 Engine(this).merge(files, "${items[0].first.substringBeforeLast('.')} (ghép)", mode, index, picture,
-                    progress)
+                    rules, progress)
             }
         } else {
             val uri = source ?: return toast("Hãy chọn sách trước.")
             val folder = sourceIsFolder
             val label = chosen.text.toString()
             val art = newCover
+            val rules = cleanRules()
             run("Đang nhận dạng", wanted) { progress ->
                 val pdf = !folder && (label.lowercase().endsWith(".pdf") || contentResolver.getType(uri) == "application/pdf")
                 val input = if (folder) copyImages(uri) else copy(uri, File(cacheDir, "in0"))
                 val title = if (folder) label else label.substringBeforeLast('.')
                 Engine(this).convert(input, pdf, "$title - OCR", art?.let { copy(it, File(cacheDir, "cover")) },
-                    progress)
+                    rules, progress)
             }
         }
     }

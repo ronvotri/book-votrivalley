@@ -110,7 +110,7 @@ class Engine(private val context: Context) {
     }
 
     fun convert(file: File, isPdf: Boolean, title: String, newCover: File? = null,
-                progress: (Int, Int) -> Unit): List<File> {
+                rules: String? = null, progress: (Int, Int) -> Unit): List<File> {
         val texts = mutableListOf<String>()
         val pictures = mutableSetOf<Int>()
         val images = File(context.cacheDir, "pages").apply { deleteRecursively(); mkdirs() }
@@ -126,7 +126,15 @@ class Engine(private val context: Context) {
                 progress(i + 1, total)
             }
         }
-        val chapters = Cleaner.chapters(texts, pictures)
+        // rules == null: không làm sạch
+        val body0 = if (rules == null) texts else {
+            val lines = texts.map { it.lines() }
+            val tidy = Tidy(rules, lines)
+            lines.map { page ->
+                page.mapNotNull { if (it.isBlank()) it else tidy.text(it).ifBlank { null } }.joinToString("\n")
+            }
+        }
+        val chapters = Cleaner.chapters(body0, pictures)
         val first = File(images, "0.jpg")
         if (newCover != null) first.writeBytes(prepareCover(newCover, first.readBytes()))
         val cover = first.readBytes()
@@ -147,8 +155,10 @@ class Engine(private val context: Context) {
     /** sources: (tên gốc, file tạm). */
     /** mode: "book" (bìa quyển thứ index), "new" (chèn bìa mới) hoặc "replace" (bỏ bìa cũ). */
     fun merge(sources: List<Pair<String, File>>, title: String, mode: String = "book", index: Int = 0,
-              newCover: File? = null, progress: (Int, Int) -> Unit): List<File> {
+              newCover: File? = null, rules: String? = null, progress: (Int, Int) -> Unit): List<File> {
         val strip = mode == "replace"
+        val tidy = rules?.let { Tidy(it, sourcePages(sources)) }
+        fun clean(list: List<String>) = tidy?.list(list) ?: list
         val art = if (mode == "book") {
             val (name, file) = sources[index]
             sourceCover(name, file).also { check(it != null || index == 0) { "Quyển đã chọn không có ảnh bìa." } }
@@ -169,21 +179,20 @@ class Engine(private val context: Context) {
                 text.append("===== $label =====\n\n")
                 when (name.substringAfterLast('.').lowercase()) {
                     "epub" -> {
-                        Epub.append(w, file, "b$n/", label, strip)
-                        val parts = Epub.text(file)
+                        Epub.append(w, file, "b$n/", label, strip, tidy)
+                        val parts = clean(Epub.text(file))
                         parts.forEach { text.append(it).append("\n\n") }
                         chapters.add(Chapter(label, parts.map { Block("p", it) }.toMutableList()))
                     }
                     "txt" -> {
                         val raw = file.readText().removePrefix("\uFEFF").replace("\r\n", "\n")
                         val split = if (Regex("\n\\s*\n").containsMatchIn(raw)) Regex("\n\\s*\n") else Regex("\n")
-                        val body = raw.split(split).filter { it.isNotBlank() }
-                            .joinToString("") { "<p>${esc(it.trim())}</p>" }
+                        val parts = clean(raw.split(split).map { it.trim() }.filter { it.isNotEmpty() })
+                        val body = parts.joinToString("") { "<p>${esc(it)}</p>" }
                         w.chapter("b$n/text.xhtml", label, "<h1>${esc(label)}</h1>$body")
                         w.entry(label, "b$n/text.xhtml")
-                        text.append(raw.trim()).append("\n\n")
-                        chapters.add(Chapter(label, raw.split(split).filter { it.isNotBlank() }
-                            .map { Block("p", it.trim()) }.toMutableList()))
+                        text.append(if (tidy == null) raw.trim() else parts.joinToString("\n\n")).append("\n\n")
+                        chapters.add(Chapter(label, parts.map { Block("p", it) }.toMutableList()))
                     }
                     "pdf" -> withPdf(file) { r ->
                         val body = StringBuilder("<h1>${esc(label)}</h1>")
@@ -203,6 +212,15 @@ class Engine(private val context: Context) {
         val pdf = File(out, "$title.pdf")
         writePdf(pdf, chapters) { ByteArray(0) }
         return listOf(epub, File(out, "$title.txt").apply { writeText(text.toString()) }, pdf)
+    }
+
+    /** Các "trang" chữ của file nguồn, để nhận ra dòng và địa chỉ web lặp lại. */
+    private fun sourcePages(sources: List<Pair<String, File>>): List<List<String>> = sources.flatMap { (name, file) ->
+        when (name.substringAfterLast('.').lowercase()) {
+            "epub" -> Epub.pages(file)
+            "txt" -> file.readText().lines().chunked(15)
+            else -> emptyList()
+        }
     }
 
     private fun output() = File(context.cacheDir, "out").apply { deleteRecursively(); mkdirs() }

@@ -64,8 +64,8 @@ def run():
     ctk.set_appearance_mode('light')
     root = ctk.CTk(fg_color=BG)
     root.title('Votri Valley Books')
-    root.geometry('940x750')
-    root.minsize(880, 710)
+    root.geometry('940x800')
+    root.minsize(880, 760)
     icon = ocr_sach.APP / 'icon.ico'
     if not icon.exists():
         icon = ASSETS / 'icon.ico'
@@ -232,6 +232,35 @@ def run():
         f.grid(row=row, column=1, sticky='ew')
         return f
 
+    clean_on = ctk.BooleanVar(value=data.get('clean', True))
+
+    def edit_rules():
+        d = dialog('Từ cần xóa hoặc sửa', 420)
+        ctk.CTkLabel(d, text='Mỗi dòng một mục. Gõ chữ cần xóa, hoặc viết  sai=đúng  để thay.\nVí dụ:\n'
+                     'Sách được chia sẻ bởi nhóm ABC\nĐăm phần=Đàm phán', font=font(13), text_color=INK,
+                     justify='left').pack(anchor='w', padx=24, pady=(14, 8))
+        box = ctk.CTkTextbox(d, height=220, font=font(14), fg_color=FIELD, text_color=INK, corner_radius=12)
+        box.pack(fill='x', padx=24)
+        box.insert('1.0', data.get('rules', ''))
+
+        def save():
+            data['rules'] = box.get('1.0', 'end').strip()
+            save_data(data)
+            d.destroy()
+
+        soft(d, 'Lưu', save, width=140).pack(pady=12)
+
+    def clean_row(master, row):
+        row_label(master, row, 'Làm sạch chữ')
+        f = cell(master, row)
+        check(f, 'Xóa watermark, sửa lỗi dễ thấy', clean_on).pack(side='left', padx=(0, 16))
+        soft(f, 'Từ cần xóa / sửa', edit_rules, width=150, height=32).pack(side='left')
+
+    def clean_value():
+        data['clean'] = clean_on.get()
+        save_data(data)
+        return data.get('rules', '') if clean_on.get() else None
+
     def check(master, text, var):
         return ctk.CTkCheckBox(master, text=text, variable=var, font=font(), text_color=INK, fg_color=GREEN,
                                hover_color=GREEN_HOVER, border_color=GREEN, checkmark_color='white',
@@ -363,6 +392,8 @@ def run():
     art_label = ctk.CTkLabel(art, text='Giữ bìa gốc', font=font(13), text_color=INK)
     art_label.pack(side='left', padx=6)
     line(scan, 7, 8)
+    clean_row(scan, 8)
+    line(scan, 9, 8)
 
     def start():
         more = [k for k, v in extra.items() if v.get()]
@@ -370,10 +401,11 @@ def run():
             return messagebox.showwarning('Votri Valley Books', 'Hãy chọn sách và ít nhất một định dạng.')
         args = (src[0], out.get(), txt.get(), epub.get())
         cover = new_art.get() or None
+        tidy = clean_value()
         start_job(scan_area, lambda progress: ocr_sach.convert(*args, progress=progress, extra=more,
-                                                             new_cover=cover), remember)
+                                                             new_cover=cover, clean=tidy), remember)
 
-    scan_area = action_area(scan, 8, ' Bắt đầu OCR', start)
+    scan_area = action_area(scan, 10, ' Bắt đầu OCR', start)
 
     # ---------- Ghép file ----------
     join = pages['Ghép file']
@@ -468,17 +500,20 @@ def run():
     picked = ctk.CTkLabel(pick_box, text='JPG hoặc PNG', font=font(13), text_color=INK)
     picked.pack(side='left', padx=10)
     cover_changed()
+    clean_row(join, 7)
+
     def jstart():
         formats = [k for k, v in jfmt.items() if v.get()]
         mode = modes[cmode.get()]
-        if not files or not formats or (mode == 'book' and len(files) < 2):
+        tidy = clean_value()
+        if not files or not formats or (mode == 'book' and len(files) < 2 and tidy is None):
             return messagebox.showwarning('Votri Valley Books',
                                           'Cần ít nhất 2 file (1 file nếu chỉ thay bìa) và một định dạng.')
         cover = (mode, min(int(cbook.get()), len(files)) - 1 if mode == 'book' else cimage.get())
         args = (list(files), out.get(), name.get(), formats)
-        start_job(join_area, lambda progress: ghep.merge(*args, progress=progress, cover=cover), remember)
+        start_job(join_area, lambda progress: ghep.merge(*args, progress=progress, cover=cover, clean=tidy), remember)
 
-    join_area = action_area(join, 7, ' Ghép file', jstart)
+    join_area = action_area(join, 8, ' Ghép file', jstart)
 
     tabs.set('Chuyển sách')
     show('Chuyển sách')

@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import quote, unquote
 from xml.etree import ElementTree as ET
-import bia, xuat
+import bia, loc, xuat
 from ocr_sach import free_path
 
 OPF = '{http://www.idpf.org/2007/opf}'
@@ -197,7 +197,7 @@ def pick_cover(files, cover):
     return bia.prepare(value, bia.page_size(first) if first else None)
 
 
-def merge_epub(files, out, title, progress, cover=None, strip=False):
+def merge_epub(files, out, title, progress, cover=None, strip=False, cleaner=None):
     """cover: ảnh bìa của file ghép (bytes). strip: bỏ bìa cũ của từng quyển."""
     with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
         z.writestr('mimetype', 'application/epub+zip', compress_type=zipfile.ZIP_STORED)
@@ -243,7 +243,10 @@ def merge_epub(files, out, title, progress, cover=None, strip=False):
                     for ident in spine:
                         path, kind, props = items[ident]
                         if path in src.namelist():
-                            book.add(rel(path), trimmed.get(path) or src.read(path), kind, spine=True,
+                            data = trimmed.get(path) or src.read(path)
+                            if cleaner:
+                                data = cleaner.xhtml(data)
+                            book.add(rel(path), data, kind, spine=True,
                                      props=props.replace('nav', '').strip())
                             first = first or rel(path)
                     sub = [(t, rel(p) + ('#' + frag if frag else '')) for t, p, frag in epub_toc(src, items)
@@ -253,7 +256,7 @@ def merge_epub(files, out, title, progress, cover=None, strip=False):
                     elif first:
                         book.toc.append((f.stem, first, sub))
             elif f.suffix.lower() == '.txt':
-                body = ''.join(f'<p>{e(p)}</p>' for p in txt_paragraphs(read_text(f)))
+                body = ''.join(f'<p>{e(p)}</p>' for p in cleaned(txt_paragraphs(read_text(f)), cleaner))
                 book.add(pre + 'text.xhtml', page(f.stem, f'<h1>{e(f.stem)}</h1>{body}'),
                          'application/xhtml+xml', spine=True)
                 book.toc.append((f.stem, pre + 'text.xhtml', []))
@@ -263,7 +266,7 @@ def merge_epub(files, out, title, progress, cover=None, strip=False):
                     if strip and i == 0:  # PDF: bìa là trang đầu
                         continue
                     if kind == 'text':
-                        body += [f'<p>{e(p)}</p>' for p in data]
+                        body += [f'<p>{e(p)}</p>' for p in cleaned(data, cleaner)]
                     else:
                         book.add(f'{pre}p{i}.jpg', data, 'image/jpeg')
                         body.append(f'<div><img src="p{i}.jpg" alt="Trang {i + 1}" style="max-width:100%"/></div>')
@@ -274,7 +277,11 @@ def merge_epub(files, out, title, progress, cover=None, strip=False):
         book.close(title)
 
 
-def merge_txt(files, out, progress):
+def cleaned(paragraphs, cleaner):
+    return paragraphs if not cleaner else [t for t in map(cleaner.text, paragraphs) if t]
+
+
+def merge_txt(files, out, progress, cleaner=None):
     parts, notes = [], []
     for n, f in enumerate(map(Path, files), 1):
         progress(f'Ghép {n}/{len(files)}: {f.name}', (n - 1) * 100 / len(files))
@@ -297,6 +304,8 @@ def merge_txt(files, out, progress):
                     scans += 1
             if scans:
                 notes.append(f'{f.name}: {scans} trang là ảnh nên không có trong TXT. Hãy OCR trước.')
+    if cleaner:
+        parts = cleaned([q for p in parts for q in p.split('\n\n')], cleaner)
     out.write_text('\n\n'.join(parts) + '\n', encoding='utf-8-sig')
     return notes
 
@@ -332,14 +341,29 @@ def merge_pdf(files, out, progress, cover=None, front=0, strip=False):
     doc.close()
 
 
-def merge(files, outdir, name, formats, progress=lambda m, p: None, cover=('book', 0)):
+def source_pages(files):
+    """Các "trang" chữ của file nguồn, để nhận ra dòng và địa chỉ web lặp lại."""
+    pages = []
+    for f in files:
+        if f.suffix.lower() == '.epub':
+            with zipfile.ZipFile(f) as z:
+                _, items, spine = open_epub(z)
+                pages += [html_text(z.read(items[i][0])) for i in spine if items[i][0] in z.namelist()]
+        elif f.suffix.lower() == '.txt':
+            text = txt_paragraphs(read_text(f))
+            pages += [text[i:i + 15] for i in range(0, len(text), 15)]
+    return pages
+
+
+def merge(files, outdir, name, formats, progress=lambda m, p: None, cover=('book', 0), clean=None):
     files = [Path(f) for f in files]
-    if not files or (len(files) < 2 and cover[0] == 'book'):
+    if not files or (len(files) < 2 and cover[0] == 'book' and clean is None):
         raise RuntimeError('Cần ít nhất 2 file để ghép (1 file thì chỉ để thay bìa).')
     bad = [f.name for f in files if f.suffix.lower() not in ('.epub', '.txt', '.pdf')]
     if bad:
         raise RuntimeError('Không hỗ trợ: ' + ', '.join(bad))
     all_pdf = all(f.suffix.lower() == '.pdf' for f in files)
+    cleaner = None if clean is None else loc.Cleaner(clean, source_pages(files))
     if 'azw3' in formats or ('pdf' in formats and not all_pdf):
         xuat.find_calibre()
     name = re.sub(r'[<>:"/\\|?*]', '_', name).strip() or f'{Path(files[0]).stem} (ghép)'
@@ -353,16 +377,16 @@ def merge(files, outdir, name, formats, progress=lambda m, p: None, cover=('book
         out = free_path(outdir / f'{name}.{fmt}')
         try:
             if fmt == 'epub':
-                merge_epub(files, out, name, progress, art, strip)
+                merge_epub(files, out, name, progress, art, strip, cleaner)
             elif fmt == 'txt':
-                notes += merge_txt(files, out, progress)
+                notes += merge_txt(files, out, progress, cleaner)
             elif fmt == 'pdf' and all_pdf:
                 merge_pdf(files, out, progress, art if mode != 'book' else None,
                           value if mode == 'book' else 0, strip)  # ghép thẳng, giữ nguyên chất lượng
             else:
                 with tempfile.TemporaryDirectory() as tmp:
                     book = Path(tmp) / 'ghep.epub'
-                    merge_epub(files, book, name, progress, art, strip)
+                    merge_epub(files, book, name, progress, art, strip, cleaner)
                     progress(f'Đang xuất {fmt.upper()}...', 95)
                     xuat.calibre(book, out)
         except Exception:

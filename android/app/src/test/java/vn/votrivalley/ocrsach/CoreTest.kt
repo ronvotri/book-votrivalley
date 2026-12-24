@@ -24,6 +24,16 @@ class CoreTest {
         assertTrue(!isNewer("v1.0", "1.0"))
     }
 
+    @Test fun removesWatermarksAndFixesTypos() {
+        val tidy = Tidy("Đăm phần=Đàm phán")
+        assertEquals("Không phán xét", tidy.text("Khôn6 phán xét"))
+        assertEquals("lười biếng", tidy.text("lười biếng 53 Xem Thêm Ebook Https://www.Tbooks.Cloud"))
+        assertEquals("Đàm phán CO2 1996", tidy.text("Đăm phần CO2 1996"))
+        val pages = (1..8).map { listOf("Trang $it", "Https://www.Tbooks.Cloud") }
+        assertEquals("hết.", Tidy("", pages).text("hết. 12 Https://www.Tbooks.Cloud"))
+        assertEquals("<body><p>Xong</p></body>", tidy.xhtml("<body><p>Xong</p><p>Xem thêm sách tại www.abc.vn</p></body>"))
+    }
+
     @Test fun writeAndMergeEpub() {
         val a = File.createTempFile("sach", ".epub")
         a.outputStream().use { s ->

@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import unquote
 from PIL import Image
-import bia, bocuc, xuat
+import bia, bocuc, loc, xuat
 
 APP = Path(sys.executable if getattr(sys, 'frozen', False) else __file__).resolve().parent
 TESSDATA = APP / 'tessdata'
@@ -189,7 +189,8 @@ def free_path(path):
     return p
 
 
-def convert(src, outdir, want_txt, want_epub, lang='vie', progress=lambda msg, pct: print(msg), extra=(), new_cover=None):
+def convert(src, outdir, want_txt, want_epub, lang='vie', progress=lambda msg, pct: print(msg), extra=(), new_cover=None,
+            clean=None):
     if extra:
         xuat.find_calibre()  # báo thiếu Calibre ngay, trước khi OCR lâu
     tess = find_tesseract()
@@ -229,7 +230,19 @@ def convert(src, outdir, want_txt, want_epub, lang='vie', progress=lambda msg, p
                 return sum(sat.histogram()[90:]) > 1200 or page['conf'] < 80
             return False
 
-        chapters, notes = bocuc.build([bocuc.parse(t) for t in pages], is_picture)
+        parsed = [bocuc.parse(t) for t in pages]
+        cleaner = None
+        if clean is not None:  # clean: danh sách từ riêng ('' nếu chỉ dùng bộ lọc sẵn)
+            cleaner = loc.Cleaner(clean, [[l['text'] for l in p['lines']] for p in parsed])
+            for p in parsed:
+                for line in p['lines']:
+                    line['text'] = cleaner.text(line['text'])
+                p['lines'] = [l for l in p['lines'] if l['text']]
+        chapters, notes = bocuc.build(parsed, is_picture)
+        if cleaner:
+            chapters = [[cleaner.text(h) or h, [(k, t if k == 'img' else cleaner.text(t)) for k, t in items]]
+                        for h, items in chapters]
+            chapters = [[h, [(k, t) for k, t in items if k == 'img' or t]] for h, items in chapters]
         pictures = {t: jpeg(t) for _, items in chapters for k, t in items if k == 'img'}
         cover = jpeg(0)
         if new_cover:  # thay bìa: bỏ cả ảnh bìa cũ nằm trong phần đầu sách
