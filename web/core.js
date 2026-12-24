@@ -82,6 +82,11 @@ class Epub {
     if (inSpine) this.spine.push(`<itemref idref="${id}"/>`);
     return id;
   }
+  // phải gọi trước khi thêm chương để bìa đứng đầu sách
+  async cover(jpeg) {
+    this.coverId = this.add('cover.jpg', new Uint8Array(await jpeg.arrayBuffer()), 'image/jpeg', false, 'cover-image');
+    this.add('cover_page.xhtml', page('Bìa', '<div style="text-align:center"><img src="cover.jpg" alt="Bìa" style="max-width:100%;max-height:100%"/></div>'), 'application/xhtml+xml', true);
+  }
   chapter(name, title, body) {
     this.add(name, page(title, body), 'application/xhtml+xml', true);
     this.toc.push([title, name]);
@@ -90,7 +95,7 @@ class Epub {
     const uid = 'urn:uuid:' + crypto.randomUUID();
     this.add('nav.xhtml', page('Mục lục', `<nav epub:type="toc"><h1>Mục lục</h1><ol>${this.toc.map(([t, p]) => `<li><a href="${esc(url(p))}">${esc(t)}</a></li>`).join('')}</ol></nav>`), 'application/xhtml+xml', false, 'nav');
     const ncx = this.add('toc.ncx', `<?xml version="1.0" encoding="utf-8"?><ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1"><head><meta name="dtb:uid" content="${uid}"/></head><docTitle><text>${esc(this.title)}</text></docTitle><navMap>${this.toc.map(([t, p], i) => `<navPoint id="n${i}" playOrder="${i + 1}"><navLabel><text>${esc(t)}</text></navLabel><content src="${esc(url(p))}"/></navPoint>`).join('')}</navMap></ncx>`, 'application/x-dtbncx+xml');
-    this.zip.file('OEBPS/content.opf', `<?xml version="1.0" encoding="utf-8"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">${uid}</dc:identifier><dc:title>${esc(this.title)}</dc:title><dc:language>vi</dc:language><meta property="dcterms:modified">${new Date().toISOString().slice(0, 19)}Z</meta></metadata><manifest>${this.items.join('')}</manifest><spine toc="${ncx}">${this.spine.join('')}</spine></package>`);
+    this.zip.file('OEBPS/content.opf', `<?xml version="1.0" encoding="utf-8"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">${uid}</dc:identifier><dc:title>${esc(this.title)}</dc:title><dc:language>vi</dc:language><meta property="dcterms:modified">${new Date().toISOString().slice(0, 19)}Z</meta>${this.coverId ? `<meta name="cover" content="${this.coverId}"/>` : ''}</metadata><manifest>${this.items.join('')}</manifest><spine toc="${ncx}">${this.spine.join('')}</spine></package>`);
     return this.zip.generateAsync({ type: 'blob', mimeType: 'application/epub+zip', compression: 'DEFLATE' });
   }
 }
@@ -106,7 +111,9 @@ async function openEpub(file) {
   const doc = xml(await read(opf));
   const items = new Map(tags(doc, 'item').map(i => [i.getAttribute('id'), { path: join(url(opf), i.getAttribute('href')), type: i.getAttribute('media-type'), props: i.getAttribute('properties') || '' }]));
   const spine = tags(doc, 'itemref').map(r => items.get(r.getAttribute('idref'))).filter(x => x && zip.file(x.path));
-  return { zip, read, items: [...items.values()], spine };
+  const meta = tags(doc, 'meta').find(m => m.getAttribute('name') === 'cover');
+  const declared = [...items.values()].find(i => i.props.split(' ').includes('cover-image')) || items.get(meta?.getAttribute('content'));
+  return { zip, read, items: [...items.values()], spine, declared };
 }
 
 async function epubImages(file) {
@@ -126,8 +133,51 @@ function htmlText(html) {
   return doc.body.textContent.split(/\n\s*\n/).map(s => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
 }
 
-async function merge(files, title) {
-  const out = new Epub(title), text = [];
+const IMAGES = /<(?:img|image)\b[^>]*?(?:src|xlink:href)="([^"]+)"[^>]*\/?>/g;
+const pageImages = (book, path, html) => [...html.matchAll(IMAGES)].map(m => ({ tag: m[0], path: join(url(path), m[1]) }))
+  .filter(x => book.zip.file(x.path));
+
+async function coverPath(book) {
+  if (book.declared?.type.startsWith('image/') && book.zip.file(book.declared.path)) return book.declared.path;
+  const first = book.spine[0];
+  if (!first) return null;
+  const html = await book.read(first.path);
+  return htmlText(html.replace(/<head[\s\S]*?<\/head>/i, '')).join('').length < 2 ? pageImages(book, first.path, html)[0]?.path : null;
+}
+
+async function sourceCover(file) {
+  if (!file.name.toLowerCase().endsWith('.epub')) return null;
+  const book = await openEpub(file), path = await coverPath(book);
+  return path ? book.read(path, 'blob') : null;
+}
+
+// Đưa ảnh về đúng khổ sách, thêm viền thay vì cắt
+async function prepareCover(source, like) {
+  const image = source instanceof Blob ? await createImageBitmap(source) : source;
+  let size = like instanceof Blob ? await createImageBitmap(like) : like;
+  if (!size || size.height <= size.width) size = { width: 1200, height: 1800 };
+  const height = Math.min(2400, Math.max(1600, size.height)), width = Math.round(size.width * height / size.height);
+  const canvas = Object.assign(document.createElement('canvas'), { width, height }), pen = canvas.getContext('2d');
+  pen.drawImage(image, 0, 0, 1, 1, 0, 0, 1, 1);
+  const [r, g, b] = pen.getImageData(0, 0, 1, 1).data;
+  pen.fillStyle = `rgb(${r},${g},${b})`;
+  pen.fillRect(0, 0, width, height);
+  const k = Math.min(width / image.width, height / image.height);
+  pen.drawImage(image, (width - image.width * k) / 2, (height - image.height * k) / 2, image.width * k, image.height * k);
+  return new Promise(done => canvas.toBlob(done, 'image/jpeg', 0.9));
+}
+
+async function merge(files, title, choice = { mode: 'book', index: 0 }) {
+  const out = new Epub(title), text = [], strip = choice.mode === 'replace';
+  const covers = [];
+  for (const f of files) covers.push(await sourceCover(f));
+  if (choice.mode === 'book') {
+    const own = covers[choice.index];
+    if (!own && choice.index) throw new Error('Quyển đã chọn không có ảnh bìa.');
+    if (own) await out.cover(own);
+  } else {
+    await out.cover(await prepareCover(choice.file, covers.find(Boolean)));
+  }
   for (const [n, file] of files.entries()) {
     const label = file.name.replace(/\.[^.]+$/, ''), pre = `b${n}/`;
     text.push(`===== ${label} =====`);
@@ -139,13 +189,25 @@ async function merge(files, title) {
       continue;
     }
     const book = await openEpub(file);
+    const old = strip ? await coverPath(book) : null;
+    const oldData = old ? await book.read(old, 'base64') : null;
+    const dropped = new Set(), trimmed = new Map();
+    for (const s of old ? book.spine : []) {
+      let html = await book.read(s.path);
+      const images = pageImages(book, s.path, html), same = [];
+      for (const x of images) if (await book.read(x.path, 'base64') === oldData) same.push(x);
+      if (!same.length) continue;
+      const words = htmlText(html.replace(/<head[\s\S]*?<\/head>/i, '')).join('');
+      if (words.length < 2 && same.length === images.length) dropped.add(s.path);
+      else trimmed.set(s.path, same.reduce((h, x) => h.replace(x.tag, ''), html));
+    }
     const spine = new Set(book.spine.map(s => s.path));
     for (const i of book.items) {
-      if (i.type === 'application/x-dtbncx+xml' || i.props.split(' ').includes('nav') || spine.has(i.path) || !book.zip.file(i.path)) continue;
+      if (i.type === 'application/x-dtbncx+xml' || i.props.split(' ').includes('nav') || spine.has(i.path) || i.path === old || !book.zip.file(i.path)) continue;
       out.add(pre + i.path, await book.read(i.path, 'uint8array'), i.type);
     }
-    for (const [k, s] of book.spine.entries()) {
-      out.add(pre + s.path, await book.read(s.path, 'uint8array'), s.type, true, s.props.split(' ').filter(p => p !== 'nav').join(' '));
+    for (const [k, s] of book.spine.filter(s => !dropped.has(s.path)).entries()) {
+      out.add(pre + s.path, trimmed.get(s.path) ?? await book.read(s.path, 'uint8array'), s.type, true, s.props.split(' ').filter(p => p !== 'nav').join(' '));
       if (k === 0) out.toc.push([label, pre + s.path]);
       text.push(...htmlText(await book.read(s.path)));
     }

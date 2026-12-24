@@ -3,6 +3,9 @@ package vn.votrivalley.ocrsach
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
 import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
@@ -82,7 +85,32 @@ class Engine(private val context: Context) {
         }
     }
 
-    fun convert(file: File, isPdf: Boolean, title: String, progress: (Int, Int) -> Unit): List<File> {
+    /** Đưa ảnh về đúng khổ sách (theo [like]), thêm viền thay vì cắt. */
+    fun prepareCover(file: File, like: ByteArray?): ByteArray {
+        val image = BitmapFactory.decodeFile(file.path) ?: error("Không đọc được ảnh bìa. Hãy chọn JPG hoặc PNG.")
+        val size = like?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }?.takeIf { it.height > it.width }
+        val height = (size?.height ?: 1800).coerceIn(1600, 2400)
+        val width = if (size == null) height * 2 / 3 else size.width * height / size.height
+        val out = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(out)
+        canvas.drawColor(Color.WHITE)
+        if (!image.hasAlpha()) canvas.drawColor(image.getPixel(0, 0))
+        val k = minOf(width.toFloat() / image.width, height.toFloat() / image.height)
+        val left = (width - image.width * k) / 2
+        val top = (height - image.height * k) / 2
+        canvas.drawBitmap(image, null, RectF(left, top, left + image.width * k, top + image.height * k),
+            Paint(Paint.FILTER_BITMAP_FLAG))
+        return ByteArrayOutputStream().also { out.compress(Bitmap.CompressFormat.JPEG, 90, it) }.toByteArray()
+    }
+
+    private fun sourceCover(name: String, file: File): ByteArray? = when (name.substringAfterLast('.').lowercase()) {
+        "epub" -> Epub.cover(file)
+        "pdf" -> withPdf(file) { jpeg(render(it, 0)) }
+        else -> null
+    }
+
+    fun convert(file: File, isPdf: Boolean, title: String, newCover: File? = null,
+                progress: (Int, Int) -> Unit): List<File> {
         val texts = mutableListOf<String>()
         val pictures = mutableSetOf<Int>()
         val images = File(context.cacheDir, "pages").apply { deleteRecursively(); mkdirs() }
@@ -99,10 +127,17 @@ class Engine(private val context: Context) {
             }
         }
         val chapters = Cleaner.chapters(texts, pictures)
+        val first = File(images, "0.jpg")
+        if (newCover != null) first.writeBytes(prepareCover(newCover, first.readBytes()))
+        val cover = first.readBytes()
+        // trong EPUB, trang bìa đã có riêng nên bỏ ảnh trang đầu khỏi nội dung
+        val body = chapters.map { c ->
+            Chapter(c.title, c.blocks.filterNot { it.kind == "img" && it.text == "0" }.toMutableList())
+        }.filter { it.blocks.isNotEmpty() }
         val out = output()
         val txt = File(out, "$title.txt").apply { writeText(Cleaner.toText(title, chapters)) }
         val epub = File(out, "$title.epub")
-        epub.outputStream().use { s -> Epub.write(s, title, chapters) { File(images, "$it.jpg").readBytes() } }
+        epub.outputStream().use { s -> Epub.write(s, title, body, cover) { File(images, "$it.jpg").readBytes() } }
         val pdf = File(out, "$title.pdf")
         writePdf(pdf, chapters) { File(images, "$it.jpg").readBytes() }
         images.deleteRecursively()
@@ -110,20 +145,31 @@ class Engine(private val context: Context) {
     }
 
     /** sources: (tên gốc, file tạm). */
-    fun merge(sources: List<Pair<String, File>>, title: String, progress: (Int, Int) -> Unit): List<File> {
+    /** mode: "book" (bìa quyển thứ index), "new" (chèn bìa mới) hoặc "replace" (bỏ bìa cũ). */
+    fun merge(sources: List<Pair<String, File>>, title: String, mode: String = "book", index: Int = 0,
+              newCover: File? = null, progress: (Int, Int) -> Unit): List<File> {
+        val strip = mode == "replace"
+        val art = if (mode == "book") {
+            val (name, file) = sources[index]
+            sourceCover(name, file).also { check(it != null || index == 0) { "Quyển đã chọn không có ảnh bìa." } }
+        } else {
+            val like = sources.firstNotNullOfOrNull { sourceCover(it.first, it.second) }
+            prepareCover(newCover ?: error("Hãy chọn ảnh bìa mới."), like)
+        }
         val out = output()
         val epub = File(out, "$title.epub")
         val text = StringBuilder("\uFEFF")
         var skipped = false
         val chapters = mutableListOf<Chapter>()
         EpubWriter(epub.outputStream(), title).use { w ->
+            art?.let { w.cover(it) }
             sources.forEachIndexed { n, (name, file) ->
                 progress(n, sources.size)
                 val label = name.substringBeforeLast('.')
                 text.append("===== $label =====\n\n")
                 when (name.substringAfterLast('.').lowercase()) {
                     "epub" -> {
-                        Epub.append(w, file, "b$n/", label)
+                        Epub.append(w, file, "b$n/", label, strip)
                         val parts = Epub.text(file)
                         parts.forEach { text.append(it).append("\n\n") }
                         chapters.add(Chapter(label, parts.map { Block("p", it) }.toMutableList()))
@@ -141,7 +187,7 @@ class Engine(private val context: Context) {
                     }
                     "pdf" -> withPdf(file) { r ->
                         val body = StringBuilder("<h1>${esc(label)}</h1>")
-                        for (i in 0 until r.pageCount) {
+                        for (i in (if (strip) 1 else 0) until r.pageCount) {
                             w.add("b$n/p$i.jpg", jpeg(render(r, i)), "image/jpeg")
                             body.append("<div><img src=\"p$i.jpg\" alt=\"Trang ${i + 1}\" style=\"max-width:100%\"/></div>")
                         }

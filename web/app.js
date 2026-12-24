@@ -9,10 +9,12 @@ const status = (text, value) => {
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   if (busy) return;
   tab = b.dataset.tab;
+  $('covermode').hidden = tab !== 'merge';
   document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
   $('scan').hidden = tab !== 'scan';
   $('merge').hidden = tab !== 'merge';
   $('go').textContent = tab === 'scan' ? '▶ Bắt đầu OCR' : '▶ Ghép file';
+  showCover();
 });
 
 const choose = files => {
@@ -25,7 +27,30 @@ $('images').onchange = e => choose(e.target.files);
 
 // tên file ghép lấy theo quyển đầu tiên
 const joined = () => `${queue[0].name.replace(/\.[^.]+$/, '')} (ghép)`;
-const showQueue = () => $('queue').replaceChildren(...queue.map(f => Object.assign(document.createElement('li'), { textContent: f.name })));
+const showQueue = () => {
+  $('queue').replaceChildren(...queue.map(f => Object.assign(document.createElement('li'), { textContent: f.name })));
+  $('coverbook').replaceChildren(...(queue.length ? queue : [null]).map((_, i) => new Option(i + 1, i)));
+};
+
+// Bìa: ảnh mới người dùng chọn, và cách dùng khi ghép
+let newCover = null;
+function showCover() {
+  const fromBook = tab === 'merge' && $('covermode').value === 'book';
+  $('coverbook').hidden = !fromBook;
+  $('coverpick').hidden = fromBook;
+  $('covername').textContent = fromBook ? 'Dùng bìa của quyển đã chọn' : newCover ? newCover.name
+    : tab === 'scan' ? 'Giữ bìa gốc' : 'Chưa chọn ảnh bìa';
+}
+$('covermode').onchange = showCover;
+$('coverfile').onchange = e => { newCover = e.target.files[0] || newCover; e.target.value = ''; showCover(); };
+const coverChoice = () => tab === 'merge' && $('covermode').value === 'book'
+  ? { mode: 'book', index: +$('coverbook').value } : { mode: $('covermode').value, file: newCover };
+
+$('discord').onclick = () => DISCORD ? window.open(DISCORD, '_blank', 'noopener') : status('Link Discord sẽ được cập nhật sau.');
+$('donate').onclick = () => $('support').showModal();
+$('close').onclick = () => $('support').close();
+$('copy').onclick = async () => { await navigator.clipboard.writeText('0161000887445'); $('copy').textContent = 'Đã chép'; };
+const DISCORD = '';  // dán link mời Discord vào đây
 $('parts').onchange = e => { queue.push(...e.target.files); e.target.value = ''; showQueue(); };
 $('clear').onclick = () => { if (!busy) { queue = []; showQueue(); } };
 
@@ -66,6 +91,8 @@ async function convert() {
     }
     const title = source.length === 1 ? source[0].name.replace(/\.[^.]+$/, '') : 'Sách từ ảnh';
     const list = chapters(texts), epub = new Epub(title);
+    const first = await book.get(0);
+    await epub.cover(await prepareCover(newCover || first, first));
     list.forEach((c, i) => epub.chapter(`ch${i}.xhtml`, c.title, `<h1>${esc(c.title)}</h1>` + c.blocks.map(p => `<p>${esc(p)}</p>`).join('')));
     return { title: title + ' - OCR', txt: toText(title, list), epub: await epub.blob() };
   } finally {
@@ -94,12 +121,16 @@ function offer(name, blob) {
 $('go').onclick = async () => {
   if (!$('txt').checked && !$('epub').checked && !$('pdf').checked) return status('Hãy chọn ít nhất một định dạng.');
   if (tab === 'scan' && !source.length) return status('Hãy chọn sách trước.');
-  if (tab === 'merge' && queue.length < 2) return status('Cần ít nhất 2 file để ghép.');
+  if (tab === 'merge') {
+    const mode = $('covermode').value;
+    if (!queue.length || (queue.length < 2 && mode === 'book')) return status('Cần ít nhất 2 file để ghép (1 file nếu chỉ thay bìa).');
+    if (mode !== 'book' && !newCover) return status('Hãy chọn ảnh bìa mới.');
+  }
   busy = true;
   $('go').disabled = true;
   $('results').replaceChildren();
   try {
-    const result = tab === 'scan' ? await convert() : { title: joined(), ...await merge(queue, joined()) };
+    const result = tab === 'scan' ? await convert() : { title: joined(), ...await merge(queue, joined(), coverChoice()) };
     if ($('epub').checked) offer(result.title + '.epub', result.epub);
     if ($('txt').checked) offer(result.title + '.txt', new Blob([result.txt], { type: 'text/plain;charset=utf-8' }));
     if ($('pdf').checked) offerPdf(result.title, result.txt);

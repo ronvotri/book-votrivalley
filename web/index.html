@@ -10,7 +10,10 @@
 <body>
 <main>
   <header>
-    <img src="logo.png" alt="Votri Valley" class="logo">
+    <div class="top">
+      <img src="logo.png" alt="Votri Valley" class="logo">
+      <div class="links"><button type="button" class="soft" id="discord">Discord</button><button type="button" class="soft" id="donate">💜 Donate</button></div>
+    </div>
     <h1>Votri Valley Books <img src="cat.png" alt="" class="cat"></h1>
     <p class="note">Sách được xử lý ngay trong trình duyệt của bạn, không tải lên máy chủ nào.</p>
     <nav><button type="button" data-tab="scan" class="on">Chuyển sách</button><button type="button" data-tab="merge">Ghép file</button></nav>
@@ -34,6 +37,14 @@
     </div>
   </section>
 
+  <h2>Bìa sách (EPUB)</h2>
+  <div class="row">
+    <select id="covermode" hidden><option value="book">Bìa của quyển</option><option value="new">Chèn bìa mới</option><option value="replace">Bỏ bìa cũ, dùng bìa mới</option></select>
+    <select id="coverbook" hidden><option value="0">1</option></select>
+    <label class="soft" id="coverpick"><img src="image.png" alt="">Thay bìa (JPG, PNG)<input type="file" id="coverfile" accept="image/jpeg,image/png" hidden></label>
+  </div>
+  <p class="field" id="covername">Giữ bìa gốc</p>
+
   <h2>Định dạng đầu ra</h2>
   <div class="checks">
     <label><input type="checkbox" id="txt" checked> Văn bản (.txt)</label>
@@ -45,6 +56,14 @@
   <button type="button" id="go">▶ Bắt đầu OCR</button>
   <div id="results"></div>
 </main>
+<dialog id="support">
+  <h2>💜 ỦNG HỘ CÁC DỰ ÁN CỦA MÌNH</h2>
+  <p>Mọi dự án mình làm vẫn sẽ miễn phí.</p>
+  <p>Nhưng nếu bạn thích những gì mình đang làm và muốn giúp mình có thêm thời gian để phát triển, sửa lỗi và làm thêm nhiều dự án mới, bạn có thể ủng hộ tại:</p>
+  <img src="donate_qr.png" alt="Mã QR Vietcombank">
+  <p><b>Vietcombank · Le Ngoc Hung<br>0161000887445</b></p>
+  <div class="row"><button type="button" class="soft" id="copy">Chép số tài khoản</button><button type="button" class="soft" id="close">Đóng</button></div>
+</dialog>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script src="core.js"></script>

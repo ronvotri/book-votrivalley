@@ -27,6 +27,7 @@ class EpubWriter(out: OutputStream, private val title: String) : AutoCloseable {
     private val spine = StringBuilder()
     private val toc = mutableListOf<Pair<String, String>>()
     private var count = 0
+    private var coverId: String? = null
 
     init {
         // mục mimetype phải đứng đầu và không nén
@@ -59,6 +60,14 @@ class EpubWriter(out: OutputStream, private val title: String) : AutoCloseable {
         if (inSpine) spine.append("<itemref idref=\"$id\"/>")
     }
 
+    /** Gọi trước khi thêm chương để bìa đứng đầu sách. */
+    fun cover(jpeg: ByteArray) {
+        coverId = "x$count"
+        add("cover.jpg", jpeg, "image/jpeg", props = "cover-image")
+        chapter("cover_page.xhtml", "Bìa", "<div style=\"text-align:center\"><img src=\"cover.jpg\" alt=\"Bìa\" " +
+            "style=\"max-width:100%;max-height:100%\"/></div>")
+    }
+
     fun entry(label: String, path: String) {
         toc.add(label to path)
     }
@@ -88,15 +97,18 @@ class EpubWriter(out: OutputStream, private val title: String) : AutoCloseable {
             "xmlns=\"http://www.idpf.org/2007/opf\" version=\"3.0\" unique-identifier=\"id\"><metadata " +
             "xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:identifier id=\"id\">$uid</dc:identifier>" +
             "<dc:title>${esc(title)}</dc:title><dc:language>vi</dc:language>" +
-            "<meta property=\"dcterms:modified\">2026-01-01T00:00:00Z</meta></metadata>" +
+            "<meta property=\"dcterms:modified\">2026-01-01T00:00:00Z</meta>" +
+            (coverId?.let { "<meta name=\"cover\" content=\"$it\"/>" } ?: "") + "</metadata>" +
             "<manifest>$manifest</manifest><spine toc=\"$ncxId\">$spine</spine></package>").toByteArray())
         zip.close()
     }
 }
 
 object Epub {
-    fun write(out: OutputStream, title: String, chapters: List<Chapter>, image: (Int) -> ByteArray) {
+    fun write(out: OutputStream, title: String, chapters: List<Chapter>, cover: ByteArray? = null,
+              image: (Int) -> ByteArray) {
         EpubWriter(out, title).use { w ->
+            cover?.let { w.cover(it) }
             chapters.forEachIndexed { i, c ->
                 val body = StringBuilder("<h1>${esc(c.title)}</h1>")
                 for (b in c.blocks) when (b.kind) {
@@ -115,7 +127,7 @@ object Epub {
     }
 
     private class Item(val path: String, val type: String, val props: String)
-    private class Package(val items: Map<String, Item>, val spine: List<String>)
+    private class Package(val items: Map<String, Item>, val spine: List<String>, val coverMeta: String?)
 
     private fun xml(data: ByteArray) = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
         .newDocumentBuilder().apply { setEntityResolver { _, _ -> org.xml.sax.InputSource(ByteArrayInputStream(ByteArray(0))) } }
@@ -138,7 +150,8 @@ object Epub {
             val path = URI(null, null, if (base.isEmpty()) "/$rel" else "/$base/$rel", null).normalize().path.trimStart('/')
             it.getAttribute("id") to Item(path, it.getAttribute("media-type"), it.getAttribute("properties"))
         }
-        return Package(items, elements(data, "itemref").map { it.getAttribute("idref") }.filter { it in items })
+        val meta = elements(data, "meta").firstOrNull { it.getAttribute("name") == "cover" }?.getAttribute("content")
+        return Package(items, elements(data, "itemref").map { it.getAttribute("idref") }.filter { it in items }, meta)
     }
 
     /** Đường dẫn ảnh theo đúng thứ tự đọc (dùng cho EPUB scan). */
@@ -158,6 +171,27 @@ object Epub {
         return out
     }
 
+    private val image = Regex("<(?:img|image)\\b[^>]*?(?:src|xlink:href)=\"([^\"]+)\"[^>]*?/?>")
+
+    /** (thẻ ảnh, đường dẫn trong zip) của một trang. */
+    private fun pageImages(zip: ZipFile, doc: String, html: String): List<Pair<String, String>> =
+        image.findAll(html).map { m ->
+            val src = URLDecoder.decode(m.groupValues[1].replace("+", "%2B"), "UTF-8")
+            m.value to URI(null, null, "/$doc", null).resolve(URI(null, null, src, null)).normalize().path.trimStart('/')
+        }.filter { zip.getEntry(it.second) != null }.toList()
+
+    private fun coverPath(zip: ZipFile, pkg: Package): String? {
+        val declared = pkg.items.values.firstOrNull { "cover-image" in it.props.split(" ") }
+            ?: pkg.items[pkg.coverMeta]?.takeIf { it.type.startsWith("image/") }
+        if (declared != null && zip.getEntry(declared.path) != null) return declared.path
+        val doc = pkg.spine.firstOrNull()?.let { pkg.items.getValue(it).path } ?: return null
+        if (zip.getEntry(doc) == null) return null
+        val html = String(read(zip, doc))
+        return if (htmlText(html).joinToString("").length < 2) pageImages(zip, doc, html).firstOrNull()?.second else null
+    }
+
+    fun cover(file: File): ByteArray? = ZipFile(file).use { zip -> coverPath(zip, open(zip))?.let { read(zip, it) } }
+
     fun htmlText(html: String): List<String> {
         var s = html.replace(Regex("(?is)<head\\b.*?</head>|<(script|style)\\b.*?</(script|style)>"), "")
         s = s.replace(Regex("(?i)</(p|div|h[1-6]|li|tr|blockquote)>|<br\\s*/?>"), "\n\n").replace(Regex("<[^>]+>"), "")
@@ -174,7 +208,7 @@ object Epub {
     }
 
     /** Chép toàn bộ một EPUB vào sách đang ghép, giữ nguyên định dạng. */
-    fun append(w: EpubWriter, file: File, prefix: String, label: String) {
+    fun append(w: EpubWriter, file: File, prefix: String, label: String, strip: Boolean = false) {
         ZipFile(file).use { zip ->
             if (zip.getEntry("META-INF/encryption.xml") != null &&
                 Regex("xmlenc#(aes|tripledes)").containsMatchIn(String(read(zip, "META-INF/encryption.xml")))) {
@@ -182,18 +216,37 @@ object Epub {
             }
             val pkg = open(zip)
             val spinePaths = pkg.spine.map { pkg.items.getValue(it).path }
+            // bỏ bìa cũ: trang chỉ có bìa thì bỏ cả trang, không thì chỉ gỡ ảnh
+            val old = if (strip) coverPath(zip, pkg) else null
+            val dropped = mutableSetOf<String>()
+            val trimmed = mutableMapOf<String, ByteArray>()
+            if (old != null) {
+                val oldData = read(zip, old)
+                for (doc in spinePaths.filter { zip.getEntry(it) != null }) {
+                    var html = String(read(zip, doc))
+                    val images = pageImages(zip, doc, html)
+                    val same = images.filter { read(zip, it.second).contentEquals(oldData) }
+                    if (same.isEmpty()) continue
+                    if (htmlText(html).joinToString("").length < 2 && same.size == images.size) dropped.add(doc)
+                    else {
+                        same.forEach { html = html.replace(it.first, "") }
+                        trimmed[doc] = html.toByteArray()
+                    }
+                }
+            }
             for (item in pkg.items.values) {
                 if (item.type == "application/x-dtbncx+xml" || "nav" in item.props.split(" ")) continue
-                if (item.path !in spinePaths && zip.getEntry(item.path) != null) {
+                if (item.path !in spinePaths && item.path != old && zip.getEntry(item.path) != null) {
                     w.add(prefix + item.path, read(zip, item.path), item.type)
                 }
             }
             var first = true
             for (id in pkg.spine) {
                 val item = pkg.items.getValue(id)
-                if (zip.getEntry(item.path) == null) continue
+                if (zip.getEntry(item.path) == null || item.path in dropped) continue
                 val props = item.props.split(" ").filter { it != "nav" && it.isNotEmpty() }.joinToString(" ")
-                w.add(prefix + item.path, read(zip, item.path), item.type, inSpine = true, props = props)
+                w.add(prefix + item.path, trimmed[item.path] ?: read(zip, item.path), item.type, inSpine = true,
+                    props = props)
                 if (first) w.entry(label, prefix + item.path)
                 first = false
             }

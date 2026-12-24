@@ -6,7 +6,7 @@ from tkinter import filedialog, messagebox
 import tkinter as tk
 import customtkinter as ctk
 from PIL import Image, ImageDraw
-import capnhat, ghep, ocr_sach
+import capnhat, ghep, lienket, ocr_sach
 
 BG, CARD, FIELD, LINE = '#F5E8DA', '#FDF6EC', '#E9EBD5', '#EADCCB'
 GREEN, GREEN_HOVER, INK, SOFT = '#2F7A45', '#256338', '#3B2A24', '#F9F0E3'
@@ -64,8 +64,8 @@ def run():
     ctk.set_appearance_mode('light')
     root = ctk.CTk(fg_color=BG)
     root.title('Votri Valley Books')
-    root.geometry('940x700')
-    root.minsize(880, 660)
+    root.geometry('940x750')
+    root.minsize(880, 710)
     icon = ocr_sach.APP / 'icon.ico'
     if not icon.exists():
         icon = ASSETS / 'icon.ico'
@@ -168,6 +168,34 @@ def run():
     ctk.CTkLabel(head, text='', image=picture('logo', 66)).grid(row=0, column=0, sticky='w')
     icons = ctk.CTkFrame(head, fg_color='transparent')
     icons.grid(row=0, column=1, sticky='ne')
+
+    def show_discord():
+        if lienket.DISCORD:
+            return webbrowser.open(lienket.DISCORD)
+        messagebox.showinfo('Votri Valley Books', 'Link Discord sẽ được cập nhật trong bản sau.')
+
+    def show_donate():
+        d = dialog('Ủng hộ dự án', 690)
+        ctk.CTkLabel(d, text='💜 ỦNG HỘ CÁC DỰ ÁN CỦA MÌNH', font=font(18, 'bold'), text_color=INK).pack(pady=(16, 6))
+        ctk.CTkLabel(d, text=lienket.DONATE_TEXT, font=font(13), text_color=INK, wraplength=540,
+                     justify='center').pack(padx=24)
+        qr = Image.open(ASSETS / 'donate_qr.png')
+        height = 370
+        image = ctk.CTkImage(qr, size=(round(qr.width * height / qr.height), height))
+        ctk.CTkLabel(d, text='', image=image).pack(pady=10)
+        ctk.CTkLabel(d, text=f'{lienket.BANK} · {lienket.OWNER}\n{lienket.ACCOUNT}', font=font(16, 'bold'),
+                     text_color=INK).pack()
+
+        def copy():
+            root.clipboard_clear()
+            root.clipboard_append(lienket.ACCOUNT)
+            button.configure(text='Đã chép số tài khoản')
+
+        button = soft(d, 'Chép số tài khoản', copy, width=220, height=36)
+        button.pack(pady=8)
+
+    soft(icons, 'Discord', show_discord, width=90, height=34).pack(side='left', padx=4)
+    soft(icons, '💜 Donate', show_donate, width=100, height=34).pack(side='left', padx=4)
     icon_button(icons, 'history', show_history).pack(side='left', padx=4)
     icon_button(icons, 'gear', show_settings).pack(side='left', padx=4)
     title = ctk.CTkFrame(card, fg_color='transparent')
@@ -316,16 +344,36 @@ def run():
     boxes = cell(scan, 4)
     for text, var in (('Văn bản (.txt)', txt), ('EPUB', epub), ('PDF', extra['pdf']), ('AZW3 (Kindle)', extra['azw3'])):
         check(boxes, text, var).pack(side='left', padx=(0, 28))
-    line(scan, 5)
+    line(scan, 5, 8)
+    row_label(scan, 6, 'Bìa sách')
+    art = cell(scan, 6)
+    new_art = ctk.StringVar(value='')
+
+    def show_art():
+        art_label.configure(text=Path(new_art.get()).name[:36] if new_art.get() else 'Giữ bìa gốc')
+
+    def pick_art():
+        got = filedialog.askopenfilename(filetypes=[('Ảnh bìa', '*.jpg *.jpeg *.png')])
+        if got:
+            new_art.set(got)
+            show_art()
+
+    soft(art, 'Thay bìa', pick_art, width=100, height=32).pack(side='left')
+    soft(art, 'Bỏ chọn', lambda: (new_art.set(''), show_art()), width=90, height=32).pack(side='left', padx=8)
+    art_label = ctk.CTkLabel(art, text='Giữ bìa gốc', font=font(13), text_color=INK)
+    art_label.pack(side='left', padx=6)
+    line(scan, 7, 8)
 
     def start():
         more = [k for k, v in extra.items() if v.get()]
         if not src[0] or not (txt.get() or epub.get() or more):
             return messagebox.showwarning('Votri Valley Books', 'Hãy chọn sách và ít nhất một định dạng.')
         args = (src[0], out.get(), txt.get(), epub.get())
-        start_job(scan_area, lambda progress: ocr_sach.convert(*args, progress=progress, extra=more), remember)
+        cover = new_art.get() or None
+        start_job(scan_area, lambda progress: ocr_sach.convert(*args, progress=progress, extra=more,
+                                                             new_cover=cover), remember)
 
-    scan_area = action_area(scan, 6, ' Bắt đầu OCR', start)
+    scan_area = action_area(scan, 8, ' Bắt đầu OCR', start)
 
     # ---------- Ghép file ----------
     join = pages['Ghép file']
@@ -348,6 +396,10 @@ def run():
         if name.get() in ('', suggested[0]):
             suggested[0] = f'{Path(files[0]).stem} (ghép)' if files else ''
             name.set(suggested[0])
+        numbers = [str(i) for i in range(1, len(files) + 1)] or ['1']
+        book_box.configure(values=numbers)
+        if cbook.get() not in numbers:
+            cbook.set('1')
         lb.delete(0, 'end')
         for i, p in enumerate(files, 1):
             lb.insert('end', f'{i}. {p.name}')
@@ -388,14 +440,45 @@ def run():
         check(jbox, label, jfmt[k]).pack(side='left', padx=(0, 30))
     line(join, 5, 10)
 
+    row_label(join, 6, 'Bìa sách')
+    covers = cell(join, 6)
+    modes = {'Bìa của quyển': 'book', 'Chèn bìa mới': 'new', 'Bỏ bìa cũ, dùng bìa mới': 'replace'}
+    cmode = ctk.StringVar(value='Bìa của quyển')
+    cbook, cimage = ctk.StringVar(value='1'), ctk.StringVar(value='')
+
+    def cover_changed(*_):
+        book_box.pack_forget()
+        pick_box.pack_forget()
+        (book_box if cmode.get() == 'Bìa của quyển' else pick_box).pack(side='left')
+
+    ctk.CTkOptionMenu(covers, variable=cmode, values=list(modes), command=cover_changed, width=230, height=36,
+                      font=font(13), fg_color=FIELD, button_color=GREEN, text_color=INK,
+                      corner_radius=12).pack(side='left', padx=(0, 10))
+    book_box = ctk.CTkOptionMenu(covers, variable=cbook, values=['1'], width=90, height=36, font=font(13),
+                                 fg_color=FIELD, button_color=GREEN, text_color=INK, corner_radius=12)
+    pick_box = ctk.CTkFrame(covers, fg_color='transparent')
+
+    def pick_image():
+        got = filedialog.askopenfilename(filetypes=[('Ảnh bìa', '*.jpg *.jpeg *.png')])
+        if got:
+            cimage.set(got)
+            picked.configure(text=Path(got).name[:30])
+
+    soft(pick_box, 'Chọn ảnh', pick_image, width=100, height=32).pack(side='left')
+    picked = ctk.CTkLabel(pick_box, text='JPG hoặc PNG', font=font(13), text_color=INK)
+    picked.pack(side='left', padx=10)
+    cover_changed()
     def jstart():
         formats = [k for k, v in jfmt.items() if v.get()]
-        if len(files) < 2 or not formats:
-            return messagebox.showwarning('Votri Valley Books', 'Cần ít nhất 2 file và một định dạng.')
+        mode = modes[cmode.get()]
+        if not files or not formats or (mode == 'book' and len(files) < 2):
+            return messagebox.showwarning('Votri Valley Books',
+                                          'Cần ít nhất 2 file (1 file nếu chỉ thay bìa) và một định dạng.')
+        cover = (mode, min(int(cbook.get()), len(files)) - 1 if mode == 'book' else cimage.get())
         args = (list(files), out.get(), name.get(), formats)
-        start_job(join_area, lambda progress: ghep.merge(*args, progress=progress), remember)
+        start_job(join_area, lambda progress: ghep.merge(*args, progress=progress, cover=cover), remember)
 
-    join_area = action_area(join, 6, ' Ghép file', jstart)
+    join_area = action_area(join, 7, ' Ghép file', jstart)
 
     tabs.set('Chuyển sách')
     show('Chuyển sách')

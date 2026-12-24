@@ -38,4 +38,24 @@ class CoreTest {
         ZipFile(merged).use { assertNotNull(it.getEntry("OEBPS/b1/OEBPS/ch0.xhtml")) }
         assertEquals(2, Epub.text(merged).count { it == "Xin chào" })
     }
+
+    @Test
+    fun replacingCoverDropsTheOldOne() {
+        val old = byteArrayOf(1, 2, 3)
+        val source = java.io.File.createTempFile("cover", ".epub")
+        source.outputStream().use { out ->
+            Epub.write(out, "A", listOf(Chapter("Một", mutableListOf(Block("p", "chữ")))), old) { old }
+        }
+        assertTrue(Epub.cover(source)!!.contentEquals(old))
+        val merged = java.io.File.createTempFile("merged", ".epub")
+        EpubWriter(merged.outputStream(), "B").use { w ->
+            w.cover(byteArrayOf(9, 9))
+            Epub.append(w, source, "b0/", "A", strip = true)
+        }
+        assertTrue(Epub.cover(merged)!!.contentEquals(byteArrayOf(9, 9)))
+        java.util.zip.ZipFile(merged).use { zip ->
+            val names = zip.entries().asSequence().map { it.name }.toList()
+            assertTrue(names.none { it.startsWith("OEBPS/b0/") && (it.endsWith("cover.jpg") || it.endsWith("cover_page.xhtml")) })
+        }
+    }
 }

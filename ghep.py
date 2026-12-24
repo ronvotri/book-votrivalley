@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import quote, unquote
 from xml.etree import ElementTree as ET
-import xuat
+import bia, xuat
 from ocr_sach import free_path
 
 OPF = '{http://www.idpf.org/2007/opf}'
@@ -138,36 +138,119 @@ class Book:
                         f'<spine toc="x{len(self.manifest) - 1}">{"".join(self.spine)}</spine></package>')
 
 
-def merge_epub(files, out, title, progress):
+def epub_cover(z):
+    """Đường dẫn ảnh bìa trong EPUB (theo khai báo, không có thì ảnh của trang đầu), hoặc None."""
+    base, items, spine = open_epub(z)
+    for path, kind, props in items.values():
+        if 'cover-image' in props.split() and path in z.namelist():
+            return path
+    cont = ET.fromstring(z.read('META-INF/container.xml'))
+    root = ET.fromstring(z.read(next(x for x in cont.iter() if x.tag.endswith('rootfile')).get('full-path')))
+    for meta in root.iter(OPF + 'meta'):
+        item = items.get(meta.get('content')) if meta.get('name') == 'cover' else None
+        if item and item[1].startswith('image/') and item[0] in z.namelist():
+            return item[0]
+    if spine and len(html_text(z.read(items[spine[0]][0]))) < 2:
+        for ref in page_images(z, items[spine[0]][0]):
+            if ref in z.namelist():
+                return ref
+    return None
+
+
+def page_images(z, path):
+    """Các ảnh mà một trang XHTML trỏ tới."""
+    s = z.read(path).decode('utf-8', 'ignore')
+    return [posixpath.normpath(posixpath.join(posixpath.dirname(path), unquote(html.unescape(r))))
+            for r in re.findall(r'<(?:img|image)\b[^>]*?(?:src|xlink:href)\s*=\s*["\']([^"\']+)', s)]
+
+
+def source_cover(f):
+    """Ảnh bìa (bytes) của một file nguồn, hoặc None."""
+    f = Path(f)
+    if f.suffix.lower() == '.epub':
+        with zipfile.ZipFile(f) as z:
+            path = epub_cover(z)
+            return z.read(path) if path else None
+    if f.suffix.lower() == '.pdf':
+        import pypdfium2 as pdfium
+        doc = pdfium.PdfDocument(str(f))
+        try:
+            b = io.BytesIO()
+            doc[0].render(scale=2).to_pil().convert('RGB').save(b, 'JPEG', quality=90)
+            return b.getvalue()
+        finally:
+            doc.close()
+    return None
+
+
+def pick_cover(files, cover):
+    """cover = (kiểu, giá trị): ('book', số thứ tự từ 0), ('new', ảnh) hoặc ('replace', ảnh)."""
+    mode, value = cover
+    if mode == 'book':
+        data = source_cover(files[value])
+        if not data and value:
+            raise RuntimeError(f'"{Path(files[value]).name}" không có ảnh bìa. Hãy chọn quyển khác.')
+        return data
+    if not value:
+        raise RuntimeError('Hãy chọn ảnh bìa mới (JPG hoặc PNG).')
+    first = next((d for d in map(source_cover, files) if d), None)
+    return bia.prepare(value, bia.page_size(first) if first else None)
+
+
+def merge_epub(files, out, title, progress, cover=None, strip=False):
+    """cover: ảnh bìa của file ghép (bytes). strip: bỏ bìa cũ của từng quyển."""
     with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
         z.writestr('mimetype', 'application/epub+zip', compress_type=zipfile.ZIP_STORED)
         z.writestr('META-INF/container.xml', '<?xml version="1.0"?><container version="1.0" '
                    'xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile '
                    'full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>')
         book = Book(z)
+        if cover:
+            book.add('cover.jpg', cover, 'image/jpeg', props='cover-image')
+            book.add('cover_page.xhtml', page('Bìa', '<div style="text-align:center"><img src="cover.jpg" alt="Bìa" '
+                     'style="max-width:100%;max-height:100%"/></div>'), 'application/xhtml+xml', spine=True)
         for n, f in enumerate(map(Path, files), 1):
             progress(f'Ghép {n}/{len(files)}: {f.name}', (n - 1) * 100 / len(files))
             pre = f'b{n}/'
             if f.suffix.lower() == '.epub':
                 with zipfile.ZipFile(f) as src:
                     base, items, spine = open_epub(src)
+                    old = epub_cover(src) if strip else None
+                    old_data = src.read(old) if old else None
+                    dropped, trimmed = set(), {}
+                    for ident in spine if old else ():
+                        path = items[ident][0]
+                        if path not in src.namelist():
+                            continue
+                        same = [r for r in page_images(src, path) if r in src.namelist() and src.read(r) == old_data]
+                        if not same:
+                            continue
+                        if len(html_text(src.read(path))) < 2 and len(page_images(src, path)) == len(same):
+                            dropped.add(path)  # trang chỉ có bìa
+                        else:
+                            names = '|'.join(re.escape(posixpath.basename(r)) for r in same)
+                            trimmed[path] = re.sub(rf'<img\b[^>]*?src="(?:[^"]*/)?(?:{names})"[^>]*/?>', '',
+                                                   src.read(path).decode('utf-8', 'ignore')).encode()
+                    spine = [i for i in spine if items[i][0] not in dropped]
                     used = {items[i][0] for i in spine}
                     rel = lambda p: pre + (posixpath.relpath(p, base or '.')).replace('../', '_up/')
                     first = None
                     for ident, (path, kind, props) in items.items():
                         if kind == 'application/x-dtbncx+xml' or 'nav' in props.split() or path not in src.namelist():
                             continue
-                        if path not in used:
+                        if path not in used and path not in dropped and path != old:
                             book.add(rel(path), src.read(path), kind, props=props.replace('cover-image', '').strip())
                     for ident in spine:
                         path, kind, props = items[ident]
                         if path in src.namelist():
-                            book.add(rel(path), src.read(path), kind, spine=True,
+                            book.add(rel(path), trimmed.get(path) or src.read(path), kind, spine=True,
                                      props=props.replace('nav', '').strip())
                             first = first or rel(path)
                     sub = [(t, rel(p) + ('#' + frag if frag else '')) for t, p, frag in epub_toc(src, items)
                            if p in used]
-                    if first:
+                    if first and len(files) == 1 and sub:
+                        book.toc += [(t, h, []) for t, h in sub]  # chỉ thay bìa: giữ nguyên mục lục
+                    elif first:
                         book.toc.append((f.stem, first, sub))
             elif f.suffix.lower() == '.txt':
                 body = ''.join(f'<p>{e(p)}</p>' for p in txt_paragraphs(read_text(f)))
@@ -177,6 +260,8 @@ def merge_epub(files, out, title, progress):
             else:
                 body = [f'<h1>{e(f.stem)}</h1>']
                 for i, (kind, data) in enumerate(pdf_pages(f)):
+                    if strip and i == 0:  # PDF: bìa là trang đầu
+                        continue
                     if kind == 'text':
                         body += [f'<p>{e(p)}</p>' for p in data]
                     else:
@@ -216,22 +301,41 @@ def merge_txt(files, out, progress):
     return notes
 
 
-def merge_pdf(files, out, progress):
+def merge_pdf(files, out, progress, cover=None, front=0, strip=False):
+    """cover: ảnh chèn làm trang đầu. front: quyển có bìa được chép lên đầu. strip: bỏ trang 1 mỗi quyển."""
     import pypdfium2 as pdfium
     doc = pdfium.PdfDocument.new()
+    if front:
+        src = pdfium.PdfDocument(str(files[front]))
+        doc.import_pages(src, [0])
+        src.close()
     for n, f in enumerate(files, 1):
         progress(f'Ghép PDF {n}/{len(files)}', (n - 1) * 100 / len(files))
         src = pdfium.PdfDocument(str(f))
-        doc.import_pages(src)
+        if not strip:
+            doc.import_pages(src)
+        elif len(src) > 1:
+            doc.import_pages(src, list(range(1, len(src))))
         src.close()
+    if cover:
+        from PIL import Image
+        image = pdfium.PdfImage.new(doc)
+        image.load_jpeg(io.BytesIO(cover), inline=True)
+        iw, ih = Image.open(io.BytesIO(cover)).size
+        width = doc.get_page_size(0)[0] if len(doc) else 420
+        height = width * ih / iw
+        first = doc.new_page(width, height, index=0)
+        image.set_matrix(pdfium.PdfMatrix().scale(width, height))
+        first.insert_obj(image)
+        first.gen_content()
     doc.save(str(out))
     doc.close()
 
 
-def merge(files, outdir, name, formats, progress=lambda m, p: None):
+def merge(files, outdir, name, formats, progress=lambda m, p: None, cover=('book', 0)):
     files = [Path(f) for f in files]
-    if len(files) < 2:
-        raise RuntimeError('Cần ít nhất 2 file để ghép.')
+    if not files or (len(files) < 2 and cover[0] == 'book'):
+        raise RuntimeError('Cần ít nhất 2 file để ghép (1 file thì chỉ để thay bìa).')
     bad = [f.name for f in files if f.suffix.lower() not in ('.epub', '.txt', '.pdf')]
     if bad:
         raise RuntimeError('Không hỗ trợ: ' + ', '.join(bad))
@@ -242,19 +346,23 @@ def merge(files, outdir, name, formats, progress=lambda m, p: None):
     outdir = Path(outdir)
     outdir.mkdir(parents=True, exist_ok=True)
     results, notes = [], []
+    mode, value = cover
+    strip = mode == 'replace'
+    art = None if set(formats) == {'txt'} else pick_cover(files, cover)
     for fmt in formats:
         out = free_path(outdir / f'{name}.{fmt}')
         try:
             if fmt == 'epub':
-                merge_epub(files, out, name, progress)
+                merge_epub(files, out, name, progress, art, strip)
             elif fmt == 'txt':
                 notes += merge_txt(files, out, progress)
             elif fmt == 'pdf' and all_pdf:
-                merge_pdf(files, out, progress)  # ghép thẳng, giữ nguyên chất lượng
+                merge_pdf(files, out, progress, art if mode != 'book' else None,
+                          value if mode == 'book' else 0, strip)  # ghép thẳng, giữ nguyên chất lượng
             else:
                 with tempfile.TemporaryDirectory() as tmp:
                     book = Path(tmp) / 'ghep.epub'
-                    merge_epub(files, book, name, progress)
+                    merge_epub(files, book, name, progress, art, strip)
                     progress(f'Đang xuất {fmt.upper()}...', 95)
                     xuat.calibre(book, out)
         except Exception:

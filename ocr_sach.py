@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import unquote
 from PIL import Image
-import bocuc, xuat
+import bia, bocuc, xuat
 
 APP = Path(sys.executable if getattr(sys, 'frozen', False) else __file__).resolve().parent
 TESSDATA = APP / 'tessdata'
@@ -189,7 +189,7 @@ def free_path(path):
     return p
 
 
-def convert(src, outdir, want_txt, want_epub, lang='vie', progress=lambda msg, pct: print(msg), extra=()):
+def convert(src, outdir, want_txt, want_epub, lang='vie', progress=lambda msg, pct: print(msg), extra=(), new_cover=None):
     if extra:
         xuat.find_calibre()  # báo thiếu Calibre ngay, trước khi OCR lâu
     tess = find_tesseract()
@@ -232,6 +232,11 @@ def convert(src, outdir, want_txt, want_epub, lang='vie', progress=lambda msg, p
         chapters, notes = bocuc.build([bocuc.parse(t) for t in pages], is_picture)
         pictures = {t: jpeg(t) for _, items in chapters for k, t in items if k == 'img'}
         cover = jpeg(0)
+        if new_cover:  # thay bìa: bỏ cả ảnh bìa cũ nằm trong phần đầu sách
+            cover = bia.prepare(new_cover, bia.page_size(cover))
+            chapters = [[h, [(k, t) for k, t in items if (k, t) != ('img', 0)]] for h, items in chapters]
+            chapters = [c for c in chapters if c[1]]
+            pictures.pop(0, None)
     title = src.stem if src.suffix else src.name
     results = []
     if want_txt:

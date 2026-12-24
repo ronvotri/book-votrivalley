@@ -4,6 +4,11 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.app.DownloadManager
 import android.app.PendingIntent
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.widget.AdapterView
+import android.widget.ArrayAdapter
+import android.widget.Spinner
 import android.content.pm.PackageInstaller
 import android.os.Build
 import android.content.ContentValues
@@ -40,6 +45,13 @@ private const val PICK_SCAN = 1
 private const val PICK_IMAGES = 2
 private const val PICK_MERGE = 3
 private const val PICK_OUTPUT = 4
+private const val PICK_COVER = 5
+
+private const val DISCORD = ""  // dán link mời Discord vào đây
+private const val ACCOUNT = "0161000887445"
+private const val DONATE_TEXT = "Mọi dự án mình làm vẫn sẽ miễn phí.\n\nNhưng nếu bạn thích những gì mình đang làm " +
+    "và muốn giúp mình có thêm thời gian để phát triển, sửa lỗi và làm thêm nhiều dự án mới, bạn có thể ủng hộ tại:" +
+    "\n\nVietcombank\nLe Ngoc Hung\n$ACCOUNT"
 
 private const val REPO = "ronvotri/book-votrivalley"
 private const val INSTALL = "vn.votrivalley.ocrsach.INSTALL"
@@ -68,6 +80,11 @@ class MainActivity : Activity() {
     private val tabs = mutableListOf<TextView>()
     private val queue = mutableListOf<Pair<String, Uri>>()
     private var source: Uri? = null
+    private var newCover: Uri? = null
+    private lateinit var coverName: TextView
+    private lateinit var coverPick: TextView
+    private lateinit var coverMode: Spinner
+    private lateinit var coverBook: Spinner
     private var sourceIsFolder = false
     private var merging = false
     private var busy = false
@@ -112,7 +129,7 @@ class MainActivity : Activity() {
             gravity = if (center) Gravity.CENTER else Gravity.CENTER_VERTICAL
             background = shape(color, 14, stroke)
             setPadding(dp(16), dp(12), dp(16), dp(12))
-            setCompoundDrawables(icon(res, 26), null, null, null)
+            if (res != 0) setCompoundDrawables(icon(res, 26), null, null, null)
             compoundDrawablePadding = dp(12)
             if (center) {
                 // giữ biểu tượng nằm sát chữ ở giữa nút
@@ -154,6 +171,11 @@ class MainActivity : Activity() {
         head.put(headIcon("↺", "Lịch sử") { showHistory() }, 44, 44)
         head.put(headIcon("⚙", "Cài đặt") { showSettings() }, 44, 44)
         card.put(head)
+        val links = row()
+        links.put(chip("Discord", 0, SOFT, LINE, true).apply { setOnClickListener { openDiscord() } }, 0, -2, 1f)
+        links.put(chip("💜 Donate", 0, SOFT, LINE, true).apply { setOnClickListener { showDonate() } }, 0, -2, 1f,
+            left = 10)
+        card.put(links, top = 10)
         val title = row()
         title.put(text("Votri Valley Books", 25f, true), -2)
         title.put(ImageView(this).apply { setImageResource(R.drawable.cat); adjustViewBounds = true }, -2, 62, left = 10)
@@ -210,6 +232,22 @@ class MainActivity : Activity() {
         where.put(link("Đổi thư mục") { pick(PICK_OUTPUT) }, -2)
         card.put(where, top = 8)
         showPlace()
+        divider(card)
+
+        card.put(text("Bìa sách (EPUB)", 19f, true), top = 16)
+        coverMode = spinner(listOf("Bìa của quyển", "Chèn bìa mới", "Bỏ bìa cũ, dùng bìa mới"))
+        card.put(coverMode, top = 6)
+        coverBook = spinner(listOf("Quyển 1"))
+        card.put(coverBook)
+        coverPick = chip("Thay bìa (JPG, PNG)", R.drawable.picture, SOFT, LINE, true)
+            .apply { setOnClickListener { pick(PICK_COVER) } }
+        card.put(coverPick, top = 6)
+        coverName = text("", 14f)
+        card.put(coverName, top = 4)
+        coverMode.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) = showCover()
+            override fun onNothingSelected(parent: AdapterView<*>?) {}
+        }
         divider(card)
 
         card.put(text("Định dạng đầu ra", 19f, true), top = 16)
@@ -326,11 +364,48 @@ class MainActivity : Activity() {
         scanPage.visibility = if (merge) View.GONE else View.VISIBLE
         mergePage.visibility = if (merge) View.VISIBLE else View.GONE
         go.text = if (merge) "▶  Ghép file" else "▶  Bắt đầu OCR"
+        showCover()
         tabs.forEachIndexed { i, t ->
             val on = (i == 1) == merge
             t.background = shape(if (on) GREEN else FIELD, 11)
             t.setTextColor(if (on) Color.WHITE else INK)
         }
+    }
+
+    private fun spinner(items: List<String>) = Spinner(this).apply {
+        adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, items)
+    }
+
+    private fun showCover() {
+        if (!::coverName.isInitialized) return
+        val fromBook = merging && coverMode.selectedItemPosition == 0
+        coverMode.visibility = if (merging) View.VISIBLE else View.GONE
+        coverBook.visibility = if (fromBook) View.VISIBLE else View.GONE
+        coverPick.visibility = if (fromBook) View.GONE else View.VISIBLE
+        coverName.text = newCover?.takeIf { !fromBook }?.let { name(it) }
+            ?: if (fromBook) "Dùng bìa của quyển đã chọn" else if (merging) "Chưa chọn ảnh bìa" else "Giữ bìa gốc"
+    }
+
+    private fun openDiscord() {
+        if (DISCORD.isEmpty()) {
+            AlertDialog.Builder(this).setMessage("Link Discord sẽ được cập nhật trong bản sau.")
+                .setPositiveButton("Đóng", null).show()
+        } else startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(DISCORD)))
+    }
+
+    private fun showDonate() {
+        val box = column().apply { setPadding(dp(20), dp(8), dp(20), 0) }
+        box.put(text(DONATE_TEXT, 15f).apply { gravity = Gravity.CENTER })
+        box.put(ImageView(this).apply { setImageResource(R.drawable.donate_qr); adjustViewBounds = true }, -1, 320,
+            top = 10)
+        AlertDialog.Builder(this).setTitle("💜 Ủng hộ các dự án của mình")
+            .setView(ScrollView(this).apply { addView(box) })
+            .setPositiveButton("Đóng", null)
+            .setNeutralButton("Chép số tài khoản") { _, _ ->
+                getSystemService(ClipboardManager::class.java)
+                    .setPrimaryClip(ClipData.newPlainText("Số tài khoản", ACCOUNT))
+                toast("Đã chép số tài khoản.")
+            }.show()
     }
 
     private fun output(): Uri? = prefs.getString("outdir", null)?.let(Uri::parse)
@@ -346,6 +421,10 @@ class MainActivity : Activity() {
         else {
             val types = mutableListOf("application/pdf", "application/epub+zip")
             if (code == PICK_MERGE) types.add("text/plain")
+            if (code == PICK_COVER) {
+                types.clear()
+                types.addAll(listOf("image/jpeg", "image/png"))
+            }
             Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
                 .putExtra(Intent.EXTRA_MIME_TYPES, types.toTypedArray())
                 .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, code == PICK_MERGE)
@@ -400,6 +479,10 @@ class MainActivity : Activity() {
                 queue.addAll(uris.map { name(it) to it })
                 showQueue()
             }
+            PICK_COVER -> {
+                newCover = uris[0]
+                showCover()
+            }
             PICK_OUTPUT -> {
                 contentResolver.takePersistableUriPermission(uris[0],
                     Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
@@ -412,6 +495,8 @@ class MainActivity : Activity() {
     private fun showQueue() {
         list.text = if (queue.isEmpty()) "Chưa có file. Thêm theo thứ tự muốn ghép."
         else queue.mapIndexed { i, f -> "${i + 1}. ${f.first}" }.joinToString("\n")
+        coverBook.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item,
+            (1..maxOf(1, queue.size)).map { "Quyển $it" })
     }
 
     private fun start() {
@@ -420,21 +505,31 @@ class MainActivity : Activity() {
             "pdf".takeIf { pdfBox.isChecked })
         if (wanted.isEmpty()) return toast("Hãy chọn ít nhất một định dạng.")
         if (merging) {
-            if (queue.size < 2) return toast("Cần ít nhất 2 file để ghép.")
+            val mode = listOf("book", "new", "replace")[coverMode.selectedItemPosition]
+            if (queue.isEmpty() || (queue.size < 2 && mode == "book")) {
+                return toast("Cần ít nhất 2 file để ghép (1 file nếu chỉ thay bìa).")
+            }
+            if (mode != "book" && newCover == null) return toast("Hãy chọn ảnh bìa mới.")
+            val index = coverBook.selectedItemPosition.coerceAtLeast(0)
+            val art = newCover
             val items = queue.toList()
             run("Đang ghép", wanted) { progress ->
                 val files = items.mapIndexed { i, f -> f.first to copy(f.second, File(cacheDir, "in$i")) }
-                Engine(this).merge(files, "${items[0].first.substringBeforeLast('.')} (ghép)", progress)
+                val picture = if (mode == "book") null else copy(art!!, File(cacheDir, "cover"))
+                Engine(this).merge(files, "${items[0].first.substringBeforeLast('.')} (ghép)", mode, index, picture,
+                    progress)
             }
         } else {
             val uri = source ?: return toast("Hãy chọn sách trước.")
             val folder = sourceIsFolder
             val label = chosen.text.toString()
+            val art = newCover
             run("Đang nhận dạng", wanted) { progress ->
                 val pdf = !folder && (label.lowercase().endsWith(".pdf") || contentResolver.getType(uri) == "application/pdf")
                 val input = if (folder) copyImages(uri) else copy(uri, File(cacheDir, "in0"))
                 val title = if (folder) label else label.substringBeforeLast('.')
-                Engine(this).convert(input, pdf, "$title - OCR", progress)
+                Engine(this).convert(input, pdf, "$title - OCR", art?.let { copy(it, File(cacheDir, "cover")) },
+                    progress)
             }
         }
     }
