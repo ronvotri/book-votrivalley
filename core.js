@@ -64,12 +64,14 @@ function chapters(texts) {
   return out.filter(c => c.blocks.length || c.title !== 'Đầu sách');
 }
 
+// Không dùng lookbehind (?<…): Safari trước iOS 16.4 không đọc được
 // Làm sạch: bỏ watermark và dòng lặp, sửa vài lỗi OCR chắc chắn, áp danh sách riêng (cùng quy tắc với loc.py)
 const URL_RE = String.raw`(?:https?\s*:\s*\/\s*\/\s*(?:www\s*\.\s*)?|www\s*\.\s*)[\w-]+(?:\.[\w-]+)+(?:\/[\w./?=&%#-]*[\w/])?`;
 const PROMO = String.raw`(?:(?:xem|tải|đọc|download)(?:\s+thêm)?(?:\s+(?:nhiều\s+)?(?:e-?book|sách|truyện))(?:\s+(?:miễn\s+phí|hay))?(?:\s+(?:tại|ở))?\s*[:\-]?\s*)`;
-const PAGE_NO = String.raw`(?:(?<![\p{L}\p{N}_/])\d{1,4}\s+)?`;
+// số trang đứng trước watermark; nhóm 1 là ký tự ngăn cách, phải giữ lại
+const PAGE_NO = String.raw`(?:(^|[^\p{L}\p{N}_/])\d{1,4}\s+)?`;
 const VIET = 'àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ';
-const NG = new RegExp(String.raw`(?<![\p{L}\p{N}_])([a-z${VIET}]*[aeiouy${VIET}]n)[69](?![\p{L}\p{N}_])`, 'giu');
+const NG = new RegExp(String.raw`(^|[^\p{L}\p{N}_])([a-z${VIET}]*[aeiouy${VIET}]n)[69](?![\p{L}\p{N}_])`, 'giu');
 const domain = u => u.toLowerCase().replace(/\s/g, '').replace(/^https?:\/\/|^www\.|\/.*$/g, '');
 const lineKey = l => l.toLowerCase().replace(/[^\p{L}]+/gu, ' ').trim();
 const escapeRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -93,9 +95,9 @@ function cleaner(extra = '', pages = []) {
   const marks = new Set([...sites].filter(([, n]) => n >= 3).map(([k]) => k));
   return value => {
     if (repeated.has(lineKey(value))) return '';
-    let out = ads ? value.replace(new RegExp(PAGE_NO + PROMO + URL_RE, 'giu'), '') : value;
-    if (marks.size) out = out.replace(new RegExp(PAGE_NO + '(' + URL_RE + ')', 'giu'), (m, u) => marks.has(domain(u)) ? '' : m);
-    if (typos) out = out.replace(NG, (_, w) => w + (w === w.toUpperCase() ? 'G' : 'g'));
+    let out = ads ? value.replace(new RegExp(PAGE_NO + PROMO + URL_RE, 'giu'), (m, before) => before || '') : value;
+    if (marks.size) out = out.replace(new RegExp(PAGE_NO + '(' + URL_RE + ')', 'giu'), (m, before, u) => marks.has(domain(u)) ? before || '' : m);
+    if (typos) out = out.replace(NG, (_, before, w) => before + w + (w === w.toUpperCase() ? 'G' : 'g'));
     for (const [re, to] of rules) out = out.replace(re, () => to);
     return out === value ? value : out.replace(/[ \t]{2,}/g, ' ').trim();
   };
