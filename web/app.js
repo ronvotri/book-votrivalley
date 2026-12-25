@@ -64,13 +64,24 @@ const DISCORD = 'https://discord.gg/z36Hb9775K';
 $('parts').onchange = e => { queue.push(...e.target.files); e.target.value = ''; showQueue(); };
 $('clear').onclick = () => { if (!busy) { queue = []; showQueue(); } };
 
+// pdf.js 3 bản legacy: bản 4 dùng cú pháp mà iOS trước 16.4 không hiểu
+const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/legacy/build/';
+function loadPdfjs() {
+  if (window.pdfjsLib) return window.pdfjsLib;
+  return new Promise((done, fail) => {
+    const script = Object.assign(document.createElement('script'), { src: PDFJS + 'pdf.min.js' });
+    script.onload = () => { pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js'; done(pdfjsLib); };
+    script.onerror = () => { script.remove(); fail(new Error('Không tải được bộ đọc PDF, hãy kiểm tra mạng.')); };
+    document.head.append(script);
+  });
+}
+
 // Trả về số trang và hàm lấy ảnh từng trang, để không giữ cả cuốn trong bộ nhớ
 async function pages() {
   const first = source[0], name = first.name.toLowerCase();
   if (name.endsWith('.pdf')) {
-    const pdfjs = await import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.8.69/build/pdf.min.mjs');
-    pdfjs.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.8.69/build/pdf.worker.min.mjs';
-    const doc = await pdfjs.getDocument({ data: await first.arrayBuffer() }).promise;
+    const pdfjs = await loadPdfjs();
+    const doc = await pdfjs.getDocument({ data: await first.arrayBuffer(), isEvalSupported: false }).promise;
     return { count: doc.numPages, get: async i => {
       const p = await doc.getPage(i + 1), viewport = p.getViewport({ scale: 1600 / p.getViewport({ scale: 1 }).width });
       const canvas = Object.assign(document.createElement('canvas'), { width: viewport.width, height: viewport.height });
