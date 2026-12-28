@@ -371,12 +371,34 @@ def write_pdf(path, pages, title, rtl, marks=()):
         out.write(f'trailer\n<< /Size {total} /Root 1 0 R /Info 3 0 R >>\nstartxref\n{start}\n%%EOF\n'.encode())
 
 
-def find_calibre():
+def calibre_path():
     for p in (shutil.which('ebook-convert'), os.path.expandvars(r'%ProgramFiles%\Calibre2\ebook-convert.exe'),
               os.path.expandvars(r'%LOCALAPPDATA%\Programs\Calibre2\ebook-convert.exe')):
         if p and os.path.isfile(p):
             return p
+    return None
+
+
+def find_calibre():
+    path = calibre_path()
+    if path:
+        return path
     raise RuntimeError('Xuất AZW3 cần cài Calibre (miễn phí, tại calibre-ebook.com).')
+
+
+CALIBRE_PAGE = 'https://calibre-ebook.com/download_windows'
+
+
+def install_calibre():
+    """Cài Calibre bằng winget, công cụ cài đặt của Windows. → True nếu cài xong."""
+    try:
+        subprocess.run([shutil.which('winget') or 'winget', 'install', '--id', 'calibre.calibre', '-e', '--source', 'winget',
+                        '--accept-source-agreements', '--accept-package-agreements', '--disable-interactivity'],
+                       capture_output=True, stdin=subprocess.DEVNULL,
+                       creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+    except OSError:
+        return False  # máy không có winget
+    return bool(calibre_path())
 
 
 def write_azw3(path, cbz, title, rtl):

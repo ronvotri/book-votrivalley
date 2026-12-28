@@ -515,8 +515,37 @@ def _window():
         bar.configure(progress_color=GREEN if value else BG)
         bar.set(value)
 
+    def get_calibre():
+        """Máy chưa có Calibre: hỏi, cài, rồi tự chạy tiếp."""
+        if not messagebox.askyesno(NAME, 'Xuất AZW3 cần Calibre (phần mềm miễn phí).\n'
+                                   'Cài ngay bây giờ? Mất vài phút, cần có mạng, Windows có thể hỏi xác nhận.'):
+            return
+        d = dialog('Đang cài Calibre', '480x170')
+        d.protocol('WM_DELETE_WINDOW', lambda: None)
+        ctk.CTkLabel(d, text='Đang tải và cài Calibre, đừng đóng app...', font=font(14)).pack(pady=(24, 10))
+        bar = ctk.CTkProgressBar(d, height=16, mode='indeterminate', progress_color=GREEN, fg_color=BG)
+        bar.pack(fill='x', padx=24)
+        bar.start()
+        go.configure(state='disabled')
+        done = queue.Queue()
+
+        def poll():
+            if done.empty():
+                return root.after(300, poll)
+            d.destroy()
+            go.configure(state='normal')
+            if done.get():
+                return start()
+            if messagebox.askyesno(NAME, 'Chưa cài được Calibre. Mở trang tải về để tự cài?'):
+                webbrowser.open(truyen.CALIBRE_PAGE)
+
+        threading.Thread(target=lambda: done.put(truyen.install_calibre()), daemon=True).start()
+        poll()
+
     def start():
         kinds = [k for k, v in formats.items() if v.get()]
+        if 'azw3' in kinds and not truyen.calibre_path():
+            return get_calibre()
         data.update(parts=parts_var.get(), join_parts=join_parts.get())
         data.update(outdir=out.get(), preset=preset.get(), formats=kinds, **{k: v.get() for k, v in opts.items()})
         save()

@@ -26,6 +26,12 @@ EN = {
     'Xuất AZW3 cần cài Calibre (miễn phí, tại calibre-ebook.com).': 'AZW3 export needs Calibre (free, calibre-ebook.com).',
     'Xuất PDF / AZW3 cần cài Calibre (miễn phí, tại calibre-ebook.com).': 'PDF / AZW3 export needs Calibre (free, calibre-ebook.com).',
     # Comics
+    'Đang cài Calibre': 'Installing Calibre',
+    'Đang tải và cài Calibre, đừng đóng app...': 'Downloading and installing Calibre, keep the app open...',
+    'Xuất AZW3 cần Calibre (phần mềm miễn phí).': 'AZW3 export needs Calibre (free software).',
+    'Cài ngay bây giờ? Mất vài phút, cần có mạng, Windows có thể hỏi xác nhận.':
+        'Install it now? It takes a few minutes, needs internet, and Windows may ask you to confirm.',
+    'Chưa cài được Calibre. Mở trang tải về để tự cài?': 'Calibre was not installed. Open the download page to install it yourself?',
     'Chuyển truyện': 'Convert', 'Ghép truyện': 'Merge', 'Trang truyện': 'Comic pages', 'Tên truyện': 'Title',
     'Chưa có trang nào': 'No pages yet', 'Chất lượng': 'Quality', 'Xem thử': 'Preview',
     'Giữ nét (nên dùng)': 'Keep sharp (recommended)', 'Thu nhỏ cho nhẹ': 'Smaller file',
