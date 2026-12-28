@@ -12,14 +12,14 @@ const status = (text, value) => {
 
 // nhớ lựa chọn giữa các lần mở
 for (const id of ['sections', 'joinsections', 'preset']) {
-  const saved = localStorage.getItem(id);
+  const saved = localStorage.getItem('comics.' + id);
   if (saved && [...$(id).options].some(o => o.value === saved)) $(id).value = saved;
-  $(id).addEventListener('change', () => localStorage.setItem(id, $(id).value));
+  $(id).addEventListener('change', () => localStorage.setItem('comics.' + id, $(id).value));
 }
 for (const id of ['gray', 'crop', 'split', 'rtl', 'webtoon', 'cbz', 'epub', 'pdf']) {
-  const saved = localStorage.getItem(id);
+  const saved = localStorage.getItem('comics.' + id);
   if (saved !== null) $(id).checked = saved === '1';
-  $(id).addEventListener('change', () => localStorage.setItem(id, $(id).checked ? '1' : '0'));
+  $(id).addEventListener('change', () => localStorage.setItem('comics.' + id, $(id).checked ? '1' : '0'));
 }
 
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
@@ -235,9 +235,9 @@ $('go').onclick = async () => {
 
 // hiện một lần sau mỗi bản cập nhật
 const VERSION = '1.0';
-if (localStorage.getItem('seen') !== VERSION) $('news').showModal();
+if (localStorage.getItem('comics.seen') !== VERSION) $('news').showModal();
 $('seen').onclick = () => $('news').close();
-$('news').addEventListener('close', () => localStorage.setItem('seen', VERSION));
+$('news').addEventListener('close', () => localStorage.setItem('comics.seen', VERSION));
 
 $('discord').onclick = () => window.open('https://discord.gg/z36Hb9775K', '_blank', 'noopener');
 $('donate').onclick = () => $('support').showModal();
