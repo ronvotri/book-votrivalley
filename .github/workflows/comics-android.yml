@@ -1,7 +1,7 @@
-name: Android APK
+name: Comics APK
 on:
   push:
-    paths: ['android/**', '.github/workflows/android.yml']
+    paths: ['android/**', '.github/workflows/comics-android.yml']
   workflow_dispatch:
 permissions:
   contents: read

@@ -2,8 +2,8 @@
 
 Ghép ảnh, PDF, CBZ, EPUB thành ebook truyện tranh. Truyện được xử lý ngay trên máy bạn, không tải lên đâu.
 
-- **Windows, Android:** tải ở mục [Releases](https://github.com/ronvotri/comics-votrivalley/releases/latest).
-- **Web:** https://ronvotri.github.io/comics-votrivalley/
+- **Windows, Android:** tải ở mục [Releases](https://github.com/ronvotri/book-votrivalley/releases), bản có tên **Votri Valley Comics**.
+- **Web:** https://ronvotri.github.io/book-votrivalley/comics/
 - **Góp ý, báo lỗi:** https://discord.gg/z36Hb9775K
 
 | | Windows | Web | Android |
@@ -18,5 +18,5 @@ Ghép ảnh, PDF, CBZ, EPUB thành ebook truyện tranh. Truyện được xử 
 
 ## Đóng gói và phát hành
 
-Đẩy một thẻ `v*` (ví dụ `v1.0`), GitHub Actions sẽ dựng file Windows và APK rồi tạo bản phát hành.
-APK cần hai secret `KEYSTORE_BASE64` và `KEYSTORE_PASSWORD`. Bản web là thư mục `web/`, đăng bằng nhánh `gh-pages`.
+Mã Comics nằm ở nhánh `comics` của repo Books. Đẩy một thẻ `comics-v*` (ví dụ `comics-v1.0`), GitHub Actions sẽ dựng file Windows và APK rồi tạo bản phát hành.
+APK cần hai secret `KEYSTORE_BASE64` và `KEYSTORE_PASSWORD`. Bản web là thư mục `web/`; bản đăng nằm ở `web/comics/` trên nhánh `main` của Books.

@@ -3,7 +3,8 @@ import hashlib, json, os, re, subprocess, sys, tempfile, urllib.request, zipfile
 from pathlib import Path
 
 VERSION = '1.0'
-REPO = 'ronvotri/comics-votrivalley'
+REPO = 'ronvotri/book-votrivalley'  # chung repo với Books
+PREFIX = 'comics-v'  # thẻ phát hành của riêng Comics
 ASSET = 'VotriValleyComics-Windows.zip'
 EXE = 'Votri Valley Comics.exe'
 
@@ -20,14 +21,15 @@ def fetch(url, timeout):
 def newer():
     """Thông tin bản mới hơn, hoặc None. Lỗi mạng thì im lặng."""
     try:
-        with fetch(f'https://api.github.com/repos/{REPO}/releases/latest', 6) as r:
-            data = json.load(r)
-        if number(data['tag_name']) <= number(VERSION):
+        with fetch(f'https://api.github.com/repos/{REPO}/releases?per_page=50', 6) as r:
+            mine = [d for d in json.load(r) if d['tag_name'].startswith(PREFIX) and not d.get('draft')]
+        data = max(mine, key=lambda d: number(d['tag_name']), default=None)
+        if not data or number(data['tag_name']) <= number(VERSION):
             return None
         asset = next((a for a in data.get('assets', []) if a['name'] == ASSET), {})
-        return dict(tag=data['tag_name'], page=f'https://github.com/{REPO}/releases/latest',
+        return dict(tag=data['tag_name'][len('comics-'):], page=f'https://github.com/{REPO}/releases/tag/{data["tag_name"]}',
                     url=asset.get('browser_download_url'), digest=asset.get('digest'))
-    except (OSError, ValueError, KeyError):
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return None
 
 

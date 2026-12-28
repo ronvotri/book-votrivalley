@@ -36,7 +36,7 @@ import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
-import org.json.JSONObject
+import org.json.JSONArray
 import java.io.File
 import java.net.URL
 import kotlin.concurrent.thread
@@ -53,7 +53,8 @@ private const val DONATE_TEXT = "Mọi dự án mình làm vẫn sẽ miễn ph�
     "và muốn giúp mình có thêm thời gian để phát triển, sửa lỗi và làm thêm nhiều dự án mới, bạn có thể ủng hộ tại:" +
     "\n\nVietcombank\nLe Ngoc Hung\n$ACCOUNT"
 
-private const val REPO = "ronvotri/comics-votrivalley"
+private const val REPO = "ronvotri/book-votrivalley"  // chung repo với Books
+private const val PREFIX = "comics-v"  // thẻ phát hành của riêng Comics
 private const val INSTALL = "vn.votrivalley.comics.INSTALL"
 private const val NEWS = "• Bản đầu tiên: chuyển ảnh, PDF, CBZ thành truyện\n• Ghép nhiều tập, đổi bìa, chia phần theo tập\n• Giao diện Tiếng Việt / English"
 private val BG = Color.parseColor("#F5E8DA")
@@ -366,13 +367,16 @@ class MainActivity : Activity() {
     /** Hỏi GitHub xem có bản phát hành mới hơn không; lỗi mạng thì bỏ qua. */
     private fun checkUpdate() = thread {
         val release = try {
-            val url = URL("https://api.github.com/repos/$REPO/releases/latest")
+            val url = URL("https://api.github.com/repos/$REPO/releases?per_page=50")
             val connection = url.openConnection().apply { connectTimeout = 6000; readTimeout = 6000 }
-            JSONObject(connection.getInputStream().bufferedReader().use { it.readText() })
+            val all = JSONArray(connection.getInputStream().bufferedReader().use { it.readText() })
+            val mine = (0 until all.length()).map { all.getJSONObject(it) }.filter { it.optString("tag_name").startsWith(PREFIX) }
+            mine.reduceOrNull { a, b -> if (isNewer(b.optString("tag_name"), a.optString("tag_name"))) b else a }
+                ?: return@thread
         } catch (e: Exception) {
             return@thread
         }
-        val tag = release.optString("tag_name")
+        val tag = release.optString("tag_name").removePrefix("comics-")
         val current = packageManager.getPackageInfo(packageName, 0).versionName ?: return@thread
         if (!isNewer(tag, current)) return@thread
         val assets = release.optJSONArray("assets") ?: return@thread
