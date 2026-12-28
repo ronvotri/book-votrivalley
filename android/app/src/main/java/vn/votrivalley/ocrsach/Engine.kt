@@ -38,8 +38,39 @@ class Engine(private val context: Context) {
         }
     }
 
+    /** Hạ chữ đầu đoạn in to xuống cỡ chữ thường; trang không có thì giữ nguyên. */
+    private fun fixDropCaps(page: Bitmap): Bitmap {
+        val w = 800
+        val k = page.width.toFloat() / w
+        val h = maxOf(1, Math.round(page.height / k))
+        val small = Bitmap.createScaledBitmap(page, w, h, true)
+        val pixels = IntArray(w * h)
+        small.getPixels(pixels, 0, w, 0, 0, w, h)
+        val mask = BooleanArray(w * h) {
+            val c = pixels[it]
+            0.299 * Color.red(c) + 0.587 * Color.green(c) + 0.114 * Color.blue(c) < 140
+        }
+        val found = DropCap.find(DropCap.boxes(mask, w, h))
+        if (found.isEmpty()) return page
+        val out = page.copy(Bitmap.Config.ARGB_8888, true)
+        val canvas = Canvas(out)
+        val white = Paint().apply { color = Color.WHITE }
+        for (f in found) {
+            val from = android.graphics.Rect(
+                maxOf(0, Math.round(f.box.x0 * k) - 2), maxOf(0, Math.round(f.box.y0 * k) - 2),
+                minOf(page.width, Math.round(f.box.x1 * k) + 2), minOf(page.height, Math.round(f.box.y1 * k) + 2))
+            val height = maxOf(1f, f.cap * k)
+            val width = maxOf(1f, from.width() * height / from.height())
+            val left = maxOf(0f, f.left * k - width - maxOf(1f, k))
+            canvas.drawRect(from, white)
+            canvas.drawBitmap(page, from, RectF(left, f.base * k - height, left + width, f.base * k),
+                Paint(Paint.FILTER_BITMAP_FLAG))
+        }
+        return out
+    }
+
     fun read(api: TessBaseAPI, page: Bitmap): Pair<String, Int> {
-        api.setImage(page)
+        api.setImage(fixDropCaps(page))
         val result = (api.utF8Text ?: "") to api.meanConfidence()
         api.clear()
         return result

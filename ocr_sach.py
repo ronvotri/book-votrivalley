@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import unquote
 from PIL import Image
-import bia, bocuc, loc, xuat
+import bia, bocuc, chudau, loc, xuat
 
 APP = Path(sys.executable if getattr(sys, 'frozen', False) else __file__).resolve().parent
 TESSDATA = APP / 'tessdata'
@@ -89,7 +89,7 @@ def load_pages(src, folder, progress):
 
 # ---------- OCR ----------
 def ocr_page(tess, src, folder, i, lang):
-    im = Image.open(src).convert('L')
+    im = chudau.fix(Image.open(src).convert('L'))  # hạ chữ đầu đoạn in to
     if im.width < 1800:  # ảnh nhỏ thì phóng to cho OCR chính xác hơn
         k = min(2.0, 1800 / im.width)
         im = im.resize((int(im.width * k), int(im.height * k)), Image.LANCZOS)

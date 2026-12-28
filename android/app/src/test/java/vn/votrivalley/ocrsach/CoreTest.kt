@@ -40,6 +40,15 @@ class CoreTest {
         assertEquals("Không sai. Xem Thêm Ebook Https://www.Tbooks.Cloud", Tidy(Rules(ads = false)).text(line))
     }
 
+    @Test fun findsDropCap() {
+        fun box(x: Int, y: Int, w: Int, h: Int) = DropCap.Box(x, y, x + w, y + h, w * h / 3)
+        val text = (0 until 3).flatMap { row -> (0 until 20).map { box(80 + it * 14, 100 + row * 30, 10, 14) } }
+        val found = DropCap.find(text + box(30, 100, 40, 70))
+        assertEquals(1, found.size)
+        assertEquals(114, found[0].base)
+        assertTrue(DropCap.find(text).isEmpty())
+    }
+
     @Test fun writeAndMergeEpub() {
         val a = File.createTempFile("sach", ".epub")
         a.outputStream().use { s ->
