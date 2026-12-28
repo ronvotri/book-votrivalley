@@ -114,12 +114,12 @@ def write_txt(path, title, chapters):
     path.write_text('\n\n'.join(parts) + '\n', encoding='utf-8-sig')
 
 
-def write_epub(path, title, chapters, cover, pictures):
+def write_epub(path, title, chapters, cover, pictures, code='vi'):
     e = lambda s: html.escape(re.sub(r'[\x00-\x08\x0b\x0c\x0e-\x1f]', '', s), quote=False)
 
     def page(t, body):
         return ('<?xml version="1.0" encoding="utf-8"?><!DOCTYPE html><html xmlns="http://www.w3.org/1999/xhtml" '
-                'xmlns:epub="http://www.idpf.org/2007/ops" lang="vi" xml:lang="vi"><head>'
+                f'xmlns:epub="http://www.idpf.org/2007/ops" lang="{code}" xml:lang="{code}"><head>'
                 f'<title>{e(t)}</title><link rel="stylesheet" type="text/css" href="style.css"/></head>'
                 f'<body>{body}</body></html>')
 
@@ -147,7 +147,7 @@ def write_epub(path, title, chapters, cover, pictures):
     cover_item = '<item id="cover" href="cover.jpg" media-type="image/jpeg" properties="cover-image"/>' if cover else ''
     opf = ('<?xml version="1.0" encoding="utf-8"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0" '
            'unique-identifier="id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/">'
-           f'<dc:identifier id="id">{uid}</dc:identifier><dc:title>{e(title)}</dc:title><dc:language>vi</dc:language>'
+           f'<dc:identifier id="id">{uid}</dc:identifier><dc:title>{e(title)}</dc:title><dc:language>{code}</dc:language>'
            f'<meta property="dcterms:modified">{now}</meta>'
            + ('<meta name="cover" content="cover"/>' if cover else '') + '</metadata><manifest>'
            '<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>'
@@ -251,6 +251,7 @@ def convert(src, outdir, want_txt, want_epub, lang='vie', progress=lambda msg, p
             chapters = [c for c in chapters if c[1]]
             pictures.pop(0, None)
     title = src.stem if src.suffix else src.name
+    code = 'en' if lang == 'eng' else 'vi'
     results = []
     if want_txt:
         p = free_path(outdir / f'{title} - OCR.txt')
@@ -258,12 +259,12 @@ def convert(src, outdir, want_txt, want_epub, lang='vie', progress=lambda msg, p
         results.append(p)
     if want_epub:
         p = free_path(outdir / f'{title} - OCR.epub')
-        write_epub(p, title, chapters, cover, pictures)
+        write_epub(p, title, chapters, cover, pictures, code)
         results.append(p)
     if extra:
         with tempfile.TemporaryDirectory() as tmp:
             book = Path(tmp) / 'sach.epub'
-            write_epub(book, title, chapters, cover, pictures)
+            write_epub(book, title, chapters, cover, pictures, code)
             for fmt in extra:
                 progress(f'Đang xuất {fmt.upper()}...', None)
                 p = free_path(outdir / f'{title} - OCR.{fmt}')

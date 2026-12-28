@@ -258,6 +258,14 @@ def run():
         check(f, 'Sửa lỗi chính tả', typos_on).pack(side='left', padx=(0, 16))
         soft(f, 'Từ cần xóa / sửa', edit_rules, width=150, height=32).pack(side='left')
 
+    language = ctk.StringVar(value=data.get('language', 'Tiếng Việt'))
+
+    def language_row(master, row):
+        row_label(master, row, 'Ngôn ngữ sách')
+        ctk.CTkSegmentedButton(cell(master, row), values=['Tiếng Việt', 'Tiếng Anh'], variable=language, font=font(13),
+                               fg_color='#8FA282', unselected_color='#8FA282', unselected_hover_color='#7C9170',
+                               selected_color=GREEN, selected_hover_color=GREEN, text_color='#FFFFFF').pack(side='left')
+
     def clean_value():
         ads, typos = data['ads'], data['typos'] = ads_on.get(), typos_on.get()
         save_data(data)
@@ -396,6 +404,8 @@ def run():
     line(scan, 7, 8)
     clean_row(scan, 8)
     line(scan, 9, 8)
+    language_row(scan, 10)
+    line(scan, 11, 8)
 
     def start():
         more = [k for k, v in extra.items() if v.get()]
@@ -404,10 +414,15 @@ def run():
         args = (src[0], out.get(), txt.get(), epub.get())
         cover = new_art.get() or None
         tidy = clean_value()
+        code = 'eng' if language.get() == 'Tiếng Anh' else 'vie'
+        data['language'] = language.get()
+        save_data(data)
+        if code == 'eng' and tidy:  # sửa lỗi chính tả chỉ dành cho tiếng Việt
+            tidy = (tidy[0], tidy[1], False)
         start_job(scan_area, lambda progress: ocr_sach.convert(*args, progress=progress, extra=more,
-                                                             new_cover=cover, clean=tidy), remember)
+                                                             new_cover=cover, clean=tidy, lang=code), remember)
 
-    scan_area = action_area(scan, 10, ' Bắt đầu OCR', start)
+    scan_area = action_area(scan, 12, ' Bắt đầu OCR', start)
 
     # ---------- Ghép file ----------
     join = pages['Ghép file']
@@ -502,20 +517,17 @@ def run():
     picked = ctk.CTkLabel(pick_box, text='JPG hoặc PNG', font=font(13), text_color=INK)
     picked.pack(side='left', padx=10)
     cover_changed()
-    clean_row(join, 7)
-
     def jstart():
         formats = [k for k, v in jfmt.items() if v.get()]
         mode = modes[cmode.get()]
-        tidy = clean_value()
-        if not files or not formats or (mode == 'book' and len(files) < 2 and tidy is None):
+        if not files or not formats or (mode == 'book' and len(files) < 2):
             return messagebox.showwarning('Votri Valley Books',
                                           'Cần ít nhất 2 file (1 file nếu chỉ thay bìa) và một định dạng.')
         cover = (mode, min(int(cbook.get()), len(files)) - 1 if mode == 'book' else cimage.get())
         args = (list(files), out.get(), name.get(), formats)
-        start_job(join_area, lambda progress: ghep.merge(*args, progress=progress, cover=cover, clean=tidy), remember)
+        start_job(join_area, lambda progress: ghep.merge(*args, progress=progress, cover=cover), remember)
 
-    join_area = action_area(join, 8, ' Ghép file', jstart)
+    join_area = action_area(join, 7, ' Ghép file', jstart)
 
     tabs.set('Chuyển sách')
     show('Chuyển sách')

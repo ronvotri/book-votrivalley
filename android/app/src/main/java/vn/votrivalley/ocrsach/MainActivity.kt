@@ -80,6 +80,8 @@ class MainActivity : Activity() {
     private lateinit var pdfBox: CheckBox
     private lateinit var adsBox: CheckBox
     private lateinit var typosBox: CheckBox
+    private lateinit var language: Spinner
+    private lateinit var scanOnly: LinearLayout
     private val tabs = mutableListOf<TextView>()
     private val queue = mutableListOf<Pair<String, Uri>>()
     private var source: Uri? = null
@@ -253,13 +255,19 @@ class MainActivity : Activity() {
         }
         divider(card)
 
-        card.put(text("Làm sạch chữ", 19f, true), top = 16)
+        scanOnly = column()
+        card.put(scanOnly)
+        scanOnly.put(text("Ngôn ngữ sách", 19f, true), top = 16)
+        language = spinner(listOf("Tiếng Việt", "Tiếng Anh"))
+        language.setSelection(prefs.getInt("language", 0))
+        scanOnly.put(language, top = 6)
+        scanOnly.put(text("Làm sạch chữ", 19f, true), top = 12)
         adsBox = check("Xóa watermark", "ads")
-        card.put(adsBox, -2, top = 6)
+        scanOnly.put(adsBox, -2, top = 6)
         typosBox = check("Sửa lỗi chính tả", "typos")
-        card.put(typosBox, -2)
-        card.put(link("Từ cần xóa / sửa") { editRules() }, -2)
-        divider(card)
+        scanOnly.put(typosBox, -2)
+        scanOnly.put(link("Từ cần xóa / sửa") { editRules() }, -2)
+        divider(scanOnly)
 
         card.put(text("Định dạng đầu ra", 19f, true), top = 16)
         txt = check("Văn bản (.txt)", "txt")
@@ -374,6 +382,7 @@ class MainActivity : Activity() {
         merging = merge
         scanPage.visibility = if (merge) View.GONE else View.VISIBLE
         mergePage.visibility = if (merge) View.VISIBLE else View.GONE
+        scanOnly.visibility = if (merge) View.GONE else View.VISIBLE
         go.text = if (merge) "▶  Ghép file" else "▶  Bắt đầu OCR"
         showCover()
         tabs.forEachIndexed { i, t ->
@@ -534,8 +543,7 @@ class MainActivity : Activity() {
         if (wanted.isEmpty()) return toast("Hãy chọn ít nhất một định dạng.")
         if (merging) {
             val mode = listOf("book", "new", "replace")[coverMode.selectedItemPosition]
-            val rules = cleanRules()
-            if (queue.isEmpty() || (queue.size < 2 && mode == "book" && rules == null)) {
+            if (queue.isEmpty() || (queue.size < 2 && mode == "book")) {
                 return toast("Cần ít nhất 2 file để ghép (1 file nếu chỉ thay bìa).")
             }
             if (mode != "book" && newCover == null) return toast("Hãy chọn ảnh bìa mới.")
@@ -546,20 +554,23 @@ class MainActivity : Activity() {
                 val files = items.mapIndexed { i, f -> f.first to copy(f.second, File(cacheDir, "in$i")) }
                 val picture = if (mode == "book") null else copy(art!!, File(cacheDir, "cover"))
                 Engine(this).merge(files, "${items[0].first.substringBeforeLast('.')} (ghép)", mode, index, picture,
-                    rules, progress)
+                    progress = progress)
             }
         } else {
             val uri = source ?: return toast("Hãy chọn sách trước.")
             val folder = sourceIsFolder
             val label = chosen.text.toString()
             val art = newCover
-            val rules = cleanRules()
+            val lang = if (language.selectedItemPosition == 1) "eng" else "vie"
+            prefs.edit().putInt("language", language.selectedItemPosition).apply()
+            // sửa lỗi chính tả chỉ dành cho tiếng Việt
+            val rules = cleanRules()?.let { if (lang == "eng") it.copy(typos = false) else it }
             run("Đang nhận dạng", wanted) { progress ->
                 val pdf = !folder && (label.lowercase().endsWith(".pdf") || contentResolver.getType(uri) == "application/pdf")
                 val input = if (folder) copyImages(uri) else copy(uri, File(cacheDir, "in0"))
                 val title = if (folder) label else label.substringBeforeLast('.')
                 Engine(this).convert(input, pdf, "$title - OCR", art?.let { copy(it, File(cacheDir, "cover")) },
-                    rules, progress)
+                    rules, lang, progress)
             }
         }
     }

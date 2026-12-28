@@ -16,20 +16,20 @@ import java.util.zip.ZipFile
 
 /** Phần chạy trên Android: đọc trang, OCR, ghép file. */
 class Engine(private val context: Context) {
-    private fun dataDir(): String {
-        val file = File(context.filesDir, "tessdata/vie.traineddata")
+    private fun dataDir(lang: String): String {
+        val file = File(context.filesDir, "tessdata/$lang.traineddata")
         if (!file.exists()) {
             file.parentFile!!.mkdirs()
             val part = File(file.path + ".part")
-            context.assets.open("tessdata/vie.traineddata").use { i -> part.outputStream().use { i.copyTo(it) } }
-            check(part.renameTo(file)) { "Không chép được dữ liệu tiếng Việt." }
+            context.assets.open("tessdata/$lang.traineddata").use { i -> part.outputStream().use { i.copyTo(it) } }
+            check(part.renameTo(file)) { "Không chép được dữ liệu nhận dạng." }
         }
         return context.filesDir.path
     }
 
-    fun <T> withOcr(block: (TessBaseAPI) -> T): T {
+    fun <T> withOcr(lang: String = "vie", block: (TessBaseAPI) -> T): T {
         val api = TessBaseAPI()
-        check(api.init(dataDir(), "vie")) { "Không khởi tạo được OCR." }
+        check(api.init(dataDir(lang), lang)) { "Không khởi tạo được OCR." }
         api.pageSegMode = TessBaseAPI.PageSegMode.PSM_SINGLE_COLUMN
         try {
             return block(api)
@@ -110,11 +110,11 @@ class Engine(private val context: Context) {
     }
 
     fun convert(file: File, isPdf: Boolean, title: String, newCover: File? = null,
-                rules: Rules? = null, progress: (Int, Int) -> Unit): List<File> {
+                rules: Rules? = null, lang: String = "vie", progress: (Int, Int) -> Unit): List<File> {
         val texts = mutableListOf<String>()
         val pictures = mutableSetOf<Int>()
         val images = File(context.cacheDir, "pages").apply { deleteRecursively(); mkdirs() }
-        withOcr { api ->
+        withOcr(lang) { api ->
             pages(file, isPdf) { i, total, bitmap ->
                 val (text, confidence) = read(api, bitmap)
                 texts.add(text)
@@ -145,7 +145,7 @@ class Engine(private val context: Context) {
         val out = output()
         val txt = File(out, "$title.txt").apply { writeText(Cleaner.toText(title, chapters)) }
         val epub = File(out, "$title.epub")
-        epub.outputStream().use { s -> Epub.write(s, title, body, cover) { File(images, "$it.jpg").readBytes() } }
+        epub.outputStream().use { s -> Epub.write(s, title, body, cover, if (lang == "eng") "en" else "vi") { File(images, "$it.jpg").readBytes() } }
         val pdf = File(out, "$title.pdf")
         writePdf(pdf, chapters) { File(images, "$it.jpg").readBytes() }
         images.deleteRecursively()

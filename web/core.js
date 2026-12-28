@@ -113,11 +113,12 @@ function cleanXhtml(html, clean) {
 
 const toText = (title, list) => '\ufeff' + title + '\n\n' + list.map(c => [c.title, ...c.blocks].join('\n\n')).join('\n\n\n') + '\n';
 
-const page = (title, body) => `<?xml version="1.0" encoding="utf-8"?><!DOCTYPE html><html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="vi"><head><title>${esc(title)}</title></head><body>${body}</body></html>`;
+const page = (title, body, lang = 'vi') => `<?xml version="1.0" encoding="utf-8"?><!DOCTYPE html><html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="${lang}"><head><title>${esc(title)}</title></head><body>${body}</body></html>`;
 const url = p => p.split('/').map(encodeURIComponent).join('/');
 
 class Epub {
-  constructor(title) {
+  constructor(title, lang = 'vi') {
+    this.lang = lang;
     this.title = title; this.zip = new JSZip(); this.items = []; this.spine = []; this.toc = [];
     this.zip.file('mimetype', 'application/epub+zip', { compression: 'STORE' });
     this.zip.file('META-INF/container.xml', '<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>');
@@ -135,14 +136,14 @@ class Epub {
     this.add('cover_page.xhtml', page('Bìa', '<div style="text-align:center"><img src="cover.jpg" alt="Bìa" style="max-width:100%;max-height:100%"/></div>'), 'application/xhtml+xml', true);
   }
   chapter(name, title, body) {
-    this.add(name, page(title, body), 'application/xhtml+xml', true);
+    this.add(name, page(title, body, this.lang), 'application/xhtml+xml', true);
     this.toc.push([title, name]);
   }
   async blob() {
     const uid = 'urn:uuid:' + crypto.randomUUID();
     this.add('nav.xhtml', page('Mục lục', `<nav epub:type="toc"><h1>Mục lục</h1><ol>${this.toc.map(([t, p]) => `<li><a href="${esc(url(p))}">${esc(t)}</a></li>`).join('')}</ol></nav>`), 'application/xhtml+xml', false, 'nav');
     const ncx = this.add('toc.ncx', `<?xml version="1.0" encoding="utf-8"?><ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1"><head><meta name="dtb:uid" content="${uid}"/></head><docTitle><text>${esc(this.title)}</text></docTitle><navMap>${this.toc.map(([t, p], i) => `<navPoint id="n${i}" playOrder="${i + 1}"><navLabel><text>${esc(t)}</text></navLabel><content src="${esc(url(p))}"/></navPoint>`).join('')}</navMap></ncx>`, 'application/x-dtbncx+xml');
-    this.zip.file('OEBPS/content.opf', `<?xml version="1.0" encoding="utf-8"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">${uid}</dc:identifier><dc:title>${esc(this.title)}</dc:title><dc:language>vi</dc:language><meta property="dcterms:modified">${new Date().toISOString().slice(0, 19)}Z</meta>${this.coverId ? `<meta name="cover" content="${this.coverId}"/>` : ''}</metadata><manifest>${this.items.join('')}</manifest><spine toc="${ncx}">${this.spine.join('')}</spine></package>`);
+    this.zip.file('OEBPS/content.opf', `<?xml version="1.0" encoding="utf-8"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">${uid}</dc:identifier><dc:title>${esc(this.title)}</dc:title><dc:language>${this.lang}</dc:language><meta property="dcterms:modified">${new Date().toISOString().slice(0, 19)}Z</meta>${this.coverId ? `<meta name="cover" content="${this.coverId}"/>` : ''}</metadata><manifest>${this.items.join('')}</manifest><spine toc="${ncx}">${this.spine.join('')}</spine></package>`);
     return this.zip.generateAsync({ type: 'blob', mimeType: 'application/epub+zip', compression: 'DEFLATE' });
   }
 }

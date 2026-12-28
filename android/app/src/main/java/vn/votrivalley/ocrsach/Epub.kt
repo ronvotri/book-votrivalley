@@ -21,7 +21,7 @@ fun esc(s: String): String = s.filter { it >= ' ' || it == '\n' || it == '\t' }
 private fun href(path: String): String = URI(null, null, path, null).rawPath
 
 /** Ghi EPUB từng phần để không phải giữ cả cuốn sách trong bộ nhớ. */
-class EpubWriter(out: OutputStream, private val title: String) : AutoCloseable {
+class EpubWriter(out: OutputStream, private val title: String, private val lang: String = "vi") : AutoCloseable {
     private val zip = ZipOutputStream(out)
     private val manifest = StringBuilder()
     private val spine = StringBuilder()
@@ -73,7 +73,7 @@ class EpubWriter(out: OutputStream, private val title: String) : AutoCloseable {
     }
 
     private fun page(t: String, body: String) = ("<?xml version=\"1.0\" encoding=\"utf-8\"?><!DOCTYPE html>" +
-        "<html xmlns=\"http://www.w3.org/1999/xhtml\" xmlns:epub=\"http://www.idpf.org/2007/ops\" lang=\"vi\">" +
+        "<html xmlns=\"http://www.w3.org/1999/xhtml\" xmlns:epub=\"http://www.idpf.org/2007/ops\" lang=\"$lang\">" +
         "<head><title>${esc(t)}</title></head><body>$body</body></html>").toByteArray()
 
     fun chapter(name: String, t: String, body: String) {
@@ -96,7 +96,7 @@ class EpubWriter(out: OutputStream, private val title: String) : AutoCloseable {
         put("OEBPS/content.opf", ("<?xml version=\"1.0\" encoding=\"utf-8\"?><package " +
             "xmlns=\"http://www.idpf.org/2007/opf\" version=\"3.0\" unique-identifier=\"id\"><metadata " +
             "xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:identifier id=\"id\">$uid</dc:identifier>" +
-            "<dc:title>${esc(title)}</dc:title><dc:language>vi</dc:language>" +
+            "<dc:title>${esc(title)}</dc:title><dc:language>$lang</dc:language>" +
             "<meta property=\"dcterms:modified\">2026-01-01T00:00:00Z</meta>" +
             (coverId?.let { "<meta name=\"cover\" content=\"$it\"/>" } ?: "") + "</metadata>" +
             "<manifest>$manifest</manifest><spine toc=\"$ncxId\">$spine</spine></package>").toByteArray())
@@ -106,8 +106,8 @@ class EpubWriter(out: OutputStream, private val title: String) : AutoCloseable {
 
 object Epub {
     fun write(out: OutputStream, title: String, chapters: List<Chapter>, cover: ByteArray? = null,
-              image: (Int) -> ByteArray) {
-        EpubWriter(out, title).use { w ->
+              lang: String = "vi", image: (Int) -> ByteArray) {
+        EpubWriter(out, title, lang).use { w ->
             cover?.let { w.cover(it) }
             chapters.forEachIndexed { i, c ->
                 val body = StringBuilder("<h1>${esc(c.title)}</h1>")
