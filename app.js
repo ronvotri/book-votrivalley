@@ -111,7 +111,7 @@ async function convert() {
     const book = await pages(), texts = [];
     for (let i = 0; i < book.count; i++) {
       status(`Đang nhận dạng ${i + 1}/${book.count}. Giữ trang này mở.`, i / book.count);
-      texts.push((await worker.recognize(await book.get(i))).data.text.normalize('NFC'));
+      texts.push((await worker.recognize(fixDropCaps(await book.get(i)))).data.text.normalize('NFC'));
     }
     const title = source.length === 1 ? source[0].name.replace(/\.[^.]+$/, '') : 'Sách từ ảnh';
     const english = $('lang').value === 'eng';
