@@ -5,6 +5,9 @@ object Lang {
     var english = false
 
     private val en = mapOf(
+        "• Thêm giao diện Tiếng Việt / English" to "• New Vietnamese / English interface",
+        "• Ghép sách: chia phần theo tập hoặc đọc liền" to "• Merge: split into parts by volume or read continuously",
+        "• Đổi tên tab: Chuyển sách, Ghép sách" to "• Tabs renamed: Convert, Merge",
         "Chuyển sách" to "Convert", "Ghép sách" to "Merge", "Sách scan" to "Scanned book",
         "Chưa chọn sách" to "No book chosen", "Chọn file" to "Choose file", "Thư mục ảnh" to "Image folder",
         "File cần ghép" to "Files to merge", "Chưa có file. Thêm theo thứ tự muốn ghép." to "No files yet. Add them in order.",

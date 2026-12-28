@@ -328,7 +328,7 @@ class MainActivity : Activity() {
         val version = packageManager.getPackageInfo(packageName, 0).versionName ?: return
         if (prefs.getString("seen", "") == version) return
         AlertDialog.Builder(this).setTitle(t("🆕 Có gì mới"))
-            .setMessage(t("• Đọc được sách tiếng Anh\n• Chữ cái đầu in to không còn bị mất hay sai\n• Thêm tùy chọn xóa watermark, sửa lỗi chính tả\n• Sửa lỗi không chuyển được sách trên iPhone đời cũ"))
+            .setMessage("• Thêm giao diện Tiếng Việt / English\n• Ghép sách: chia phần theo tập hoặc đọc liền\n• Đổi tên tab: Chuyển sách, Ghép sách".lines().joinToString("\n") { t(it) })
             .setPositiveButton(t("Đã hiểu"), null)
             .setOnDismissListener { prefs.edit().putString("seen", version).apply() }
             .show()

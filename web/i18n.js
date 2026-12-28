@@ -18,6 +18,9 @@ const EN = {
   '💜 ỦNG HỘ CÁC DỰ ÁN CỦA MÌNH': '💜 SUPPORT MY PROJECTS', 'Mọi dự án mình làm vẫn sẽ miễn phí.': 'All my projects stay free.',
   'Nhưng nếu bạn thích những gì mình đang làm và muốn giúp mình có thêm thời gian để phát triển, sửa lỗi và làm thêm nhiều dự án mới, bạn có thể ủng hộ tại:':
     'If you like what I am doing and want to help me find more time to build, fix bugs and start new projects, you can support me here:',
+  'Thêm giao diện Tiếng Việt / English': 'New Vietnamese / English interface',
+  'Ghép sách: chia phần theo tập hoặc đọc liền': 'Merge: split into parts by volume or read continuously',
+  'Đổi tên tab: Chuyển sách, Ghép sách': 'Tabs renamed: Convert, Merge',
   'Mã QR Vietcombank': 'Vietcombank QR code',
   'Hãy chọn ít nhất một định dạng.': 'Choose at least one format.', 'Hãy chọn sách trước.': 'Choose a book first.',
   'Cần ít nhất 2 file để ghép (1 file nếu chỉ thay bìa).': 'Add at least 2 files (1 to only change the cover).',

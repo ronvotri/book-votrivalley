@@ -139,7 +139,7 @@ def _window():
         if data.get('seen') == capnhat.VERSION:
             return
         d = dialog('🆕 Có gì mới', 280)
-        ctk.CTkLabel(d, text='• Đọc được sách tiếng Anh\n• Chữ cái đầu in to không còn bị mất hay sai\n• Thêm tùy chọn xóa watermark, sửa lỗi chính tả\n• Sửa lỗi không chuyển được sách trên iPhone đời cũ', font=font(15), text_color=INK,
+        ctk.CTkLabel(d, text='• Thêm giao diện Tiếng Việt / English\n• Ghép sách: chia phần theo tập hoặc đọc liền\n• Đổi tên tab: Chuyển sách, Ghép sách', font=font(15), text_color=INK,
                      justify='left').pack(anchor='w', padx=28)
 
         def close():
