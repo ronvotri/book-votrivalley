@@ -1,0 +1,14 @@
+# chỉ giữ mã nguồn: bỏ bản đóng gói, ảnh gốc và truyện
+Votri Valley Comics*/
+nguon/
+__pycache__/
+build/
+dist/
+*.spec
+*.cbz
+*.cbr
+*.pdf
+*.epub
+*.azw3
+android/.gradle/
+android/app/build/
