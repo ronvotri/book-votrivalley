@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Votri Valley Books</title>
 <link rel="icon" href="cat.png">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <main>
@@ -73,6 +73,11 @@
   <button type="button" id="go">▶ Bắt đầu OCR</button>
   <div id="results"></div>
 </main>
+<dialog id="news">
+  <h2>🆕 Có gì mới</h2>
+  <ul><li>Đọc được sách tiếng Anh</li><li>Chữ cái đầu in to không còn bị mất hay sai</li><li>Thêm tùy chọn xóa watermark, sửa lỗi chính tả</li><li>Sửa lỗi không chuyển được sách trên iPhone đời cũ</li></ul>
+  <div class="row"><button type="button" class="soft" id="gotit">Đã hiểu</button></div>
+</dialog>
 <dialog id="support">
   <h2>💜 ỦNG HỘ CÁC DỰ ÁN CỦA MÌNH</h2>
   <p>Mọi dự án mình làm vẫn sẽ miễn phí.</p>
@@ -85,6 +90,6 @@
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script src="chudau.js?v=1"></script>
 <script src="core.js?v=3"></script>
-<script type="module" src="app.js?v=4"></script>
+<script type="module" src="app.js?v=5"></script>
 </body>
 </html>
