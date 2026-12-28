@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Votri Valley Comics</title>
+<link rel="icon" href="cat.png">
+<link rel="stylesheet" href="style.css?v=2">
+</head>
+<body>
+<main>
+  <header>
+    <div class="top">
+      <img src="logo.png" alt="Votri Valley" class="logo">
+      <div class="links"><button type="button" class="soft" id="ui">🌐 EN</button><button type="button" class="soft" id="discord">Discord</button><button type="button" class="soft" id="donate">💜 Donate</button></div>
+    </div>
+    <h1>Votri Valley Comics <img src="cat.png" alt="" class="cat"></h1>
+    <p class="note">Truyện được xử lý ngay trong trình duyệt của bạn, không tải lên máy chủ nào.</p>
+    <nav><button type="button" data-tab="make" class="on">Chuyển truyện</button><button type="button" data-tab="merge">Ghép truyện</button></nav>
+  </header>
+
+  <section id="make">
+    <h2>Trang truyện</h2>
+    <select id="pages" multiple></select>
+    <div class="row">
+      <label class="soft"><img src="file.png" alt="">Thêm file<input type="file" id="files" accept=".jpg,.jpeg,.png,.webp,.bmp,.gif,.pdf,.cbz,.zip,.epub" multiple hidden></label>
+      <label class="soft"><img src="folder.png" alt="">Thêm thư mục<input type="file" id="folder" webkitdirectory multiple hidden></label>
+    </div>
+    <div class="row small" data-list="pages"></div>
+    <p class="count" id="count">Chưa có trang nào</p>
+    <h2>Chia phần</h2>
+    <div class="row"><select id="sections"><option value="toc">Chia phần theo tập (mục lục)</option><option value="joined">Đọc liền từ đầu đến cuối</option><option value="split">Mỗi tập một file riêng</option></select></div>
+    <h2>Tên truyện</h2>
+    <input type="text" id="title">
+    <h2>Chất lượng</h2>
+    <div class="row"><select id="preset"><option value="sharp">Giữ nét (nên dùng)</option><option value="small">Thu nhỏ cho nhẹ</option></select><button type="button" class="soft" id="try">Xem thử</button></div>
+    <div id="preview"></div>
+    <details>
+      <summary>Tùy chỉnh thêm</summary>
+      <div class="checks">
+        <label><input type="checkbox" id="gray"> Chuyển trắng đen</label>
+        <label><input type="checkbox" id="crop"> Cắt viền trắng</label>
+        <label><input type="checkbox" id="split"> Tách trang đôi</label>
+        <label><input type="checkbox" id="rtl"> Đọc phải → trái (manga)</label>
+        <label><input type="checkbox" id="webtoon"> Cắt trang dài (webtoon)</label>
+      </div>
+      <h2>Bìa</h2>
+      <div class="row"><label class="soft"><img src="image.png" alt="">Chọn ảnh bìa<input type="file" id="art" accept="image/*" hidden></label></div>
+      <p class="field" id="artname">Bìa: trang đầu</p>
+    </details>
+  </section>
+
+  <section id="merge" hidden>
+    <h2>Các tập cần ghép (theo thứ tự)</h2>
+    <select id="books" multiple></select>
+    <div class="row"><label class="soft"><img src="file.png" alt="">Thêm file<input type="file" id="parts" accept=".cbz,.zip,.epub,.pdf" multiple hidden></label></div>
+    <div class="row small" data-list="books"></div>
+    <h2>Tên truyện</h2>
+    <input type="text" id="jointitle">
+    <h2>Bìa</h2>
+    <div class="row">
+      <select id="covermode"><option value="book">Lấy bìa của một tập</option><option value="new">Chèn bìa mới</option><option value="replace">Bỏ bìa các tập, dùng bìa mới</option></select>
+      <select id="coverbook"><option value="0">Tập 1</option></select>
+      <label class="soft" id="coverpick" hidden><img src="image.png" alt="">Chọn ảnh bìa<input type="file" id="joinart" accept="image/*" hidden></label>
+    </div>
+    <p class="field" id="joinname" hidden>Chưa chọn ảnh bìa</p>
+    <h2>Chia phần</h2>
+    <div class="row"><select id="joinsections"><option value="toc">Chia phần theo tập (mục lục)</option><option value="joined">Đọc liền từ đầu đến cuối</option></select></div>
+    <div class="checks"><label><input type="checkbox" id="joinrtl"> Đọc phải → trái (manga)</label></div>
+  </section>
+
+  <h2>Định dạng đầu ra</h2>
+  <div class="checks">
+    <label><input type="checkbox" id="cbz" checked> CBZ</label>
+    <label><input type="checkbox" id="epub"> EPUB</label>
+    <label><input type="checkbox" id="pdf"> PDF</label>
+  </div>
+  <div class="state"><span id="status">Sẵn sàng</span><span id="percent">0%</span></div>
+  <progress id="bar" max="1" value="0"></progress>
+  <button type="button" id="go">▶ Tạo truyện</button>
+  <div id="results"></div>
+</main>
+<dialog id="support">
+  <h2>💜 ỦNG HỘ CÁC DỰ ÁN CỦA MÌNH</h2>
+  <p>Mọi dự án mình làm vẫn sẽ miễn phí.</p>
+  <p>Nhưng nếu bạn thích những gì mình đang làm và muốn giúp mình có thêm thời gian để phát triển, sửa lỗi và làm thêm nhiều dự án mới, bạn có thể ủng hộ tại:</p>
+  <img src="donate_qr.png" alt="Mã QR Vietcombank">
+  <p><b>Vietcombank · Le Ngoc Hung<br>0161000887445</b></p>
+  <div class="row"><button type="button" class="soft" id="copy">Chép số tài khoản</button><button type="button" class="soft" id="close">Đóng</button></div>
+</dialog>
+<dialog id="news">
+  <h2>🆕 Có gì mới</h2>
+  <ul>
+    <li>Bản đầu tiên: chuyển ảnh, PDF, CBZ thành truyện</li>
+    <li>Ghép nhiều tập, đổi bìa, chia phần theo tập</li>
+    <li>Giao diện Tiếng Việt / English</li>
+  </ul>
+  <div class="row"><button type="button" class="soft" id="seen">Đã hiểu</button></div>
+</dialog>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="i18n.js?v=2"></script>
+<script src="comic.js?v=3"></script>
+<script src="app.js?v=2"></script>
+</body>
+</html>
