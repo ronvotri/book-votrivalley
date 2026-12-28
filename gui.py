@@ -6,7 +6,8 @@ from tkinter import filedialog, messagebox
 import tkinter as tk
 import customtkinter as ctk
 from PIL import Image, ImageDraw
-import capnhat, ghep, lienket, ocr_sach
+import capnhat, ghep, lienket, ngonngu, ocr_sach
+from ngonngu import t
 
 BG, CARD, FIELD, LINE = '#F5E8DA', '#FDF6EC', '#E9EBD5', '#EADCCB'
 GREEN, GREEN_HOVER, INK, SOFT = '#2F7A45', '#256338', '#3B2A24', '#F9F0E3'
@@ -61,6 +62,15 @@ def glyph(kind, size=26):
 
 
 def run():
+    while _window():
+        pass
+
+
+def _window():
+    """Một cửa sổ; trả về True khi cần mở lại để đổi ngôn ngữ."""
+    global ctk, messagebox, filedialog
+    if not isinstance(messagebox, ngonngu.Boxes):
+        ctk, messagebox, filedialog = ngonngu.widgets(ctk), ngonngu.Boxes(messagebox), ngonngu.Boxes(filedialog)
     ctk.set_appearance_mode('light')
     root = ctk.CTk(fg_color=BG)
     root.title('Votri Valley Books')
@@ -73,6 +83,8 @@ def run():
         root.iconbitmap(str(icon))
 
     data = load_data()
+    ngonngu.LANG[0] = data.get('ui', 'vi')
+    restart = []
     downloads = Path.home() / 'Downloads'
     src, files = [None], []
     out = ctk.StringVar(value=data.get('outdir') or str(downloads if downloads.exists() else Path.home()))
@@ -115,7 +127,7 @@ def run():
 
     def dialog(title, height):
         d = ctk.CTkToplevel(root, fg_color=CARD)
-        d.title(title)
+        d.title(t(title))
         d.geometry(f'600x{height}')
         d.transient(root)
         d.after(150, d.grab_set)
@@ -214,6 +226,15 @@ def run():
     soft(icons, '💜 Donate', show_donate, width=100, height=34).pack(side='left', padx=4)
     icon_button(icons, 'history', show_history).pack(side='left', padx=4)
     icon_button(icons, 'gear', show_settings).pack(side='left', padx=4)
+    def switch():
+        if any(str(area[2].cget('state')) == 'disabled' for area in (scan_area, join_area)):
+            return
+        data['ui'] = 'vi' if ngonngu.LANG[0] == 'en' else 'en'
+        save_data(data)
+        restart.append(True)
+        root.destroy()
+
+    soft(icons, '🌐 VI' if ngonngu.LANG[0] == 'en' else '🌐 EN', switch, width=64, height=34).pack(side='left', padx=4)
     title = ctk.CTkFrame(card, fg_color='transparent')
     title.grid(row=1, column=0, sticky='ew', padx=36)
     ctk.CTkLabel(title, text='Votri Valley Books', font=font(32, 'bold'), text_color=INK).pack(side='left')
@@ -226,14 +247,14 @@ def run():
             frame.grid_forget()
         pages[name].grid(row=2, column=0, sticky='nsew', padx=36, pady=(6, 14))
 
-    tabs = ctk.CTkSegmentedButton(title, values=['Chuyển sách', 'Ghép file'], command=show, font=font(14),
+    tabs = ctk.CTkSegmentedButton(title, values=['Chuyển sách', 'Ghép sách'], command=show, font=font(14),
                                   height=34, corner_radius=12, fg_color=FIELD, unselected_color=FIELD,
                                   unselected_hover_color=LINE, selected_color=GREEN,
                                   selected_hover_color=GREEN_HOVER, text_color='#FFFFFF')
     tabs.configure(unselected_color='#8FA382', fg_color='#8FA382')
     tabs.pack(side='right')
 
-    for name in ('Chuyển sách', 'Ghép file'):
+    for name in ('Chuyển sách', 'Ghép sách'):
         frame = ctk.CTkFrame(card, fg_color='transparent')
         frame.grid(row=2, column=0, sticky='nsew', padx=36, pady=(6, 14))
         frame.grid_columnconfigure(1, weight=1)
@@ -294,7 +315,7 @@ def run():
 
     def action_area(master, row, text, command):
         """Thanh trạng thái, nút chính và liên kết mở thư mục."""
-        status, percent = ctk.StringVar(value='Sẵn sàng'), ctk.StringVar(value='0%')
+        status, percent = ctk.StringVar(value=t('Sẵn sàng')), ctk.StringVar(value='0%')
         ctk.CTkLabel(master, textvariable=status, font=font(15, 'bold'), text_color=INK, width=170, anchor='w',
                      wraplength=165, justify='left').grid(row=row, column=0, sticky='w')
         prog = cell(master, row)
@@ -337,16 +358,16 @@ def run():
             while not q.empty():
                 kind, got = q.get()
                 if kind == 'progress':
-                    status.set(got[0])
+                    status.set(t(got[0]))
                     if got[1] is not None:
                         value(got[1] / 100)
                     continue
                 go.configure(state='normal')
                 if kind == 'error':
-                    status.set('Có lỗi')
+                    status.set(t('Có lỗi'))
                     return messagebox.showerror('Votri Valley Books', got)
                 results, notes = got
-                status.set('Xong rồi!')
+                status.set(t('Xong rồi!'))
                 value(1)
                 outputs_done(results)
                 return messagebox.showinfo('Votri Valley Books', 'Đã lưu:\n' + '\n'.join(p.name for p in results)
@@ -355,7 +376,7 @@ def run():
 
         go.configure(state='disabled')
         value(0)
-        status.set('Đang chuẩn bị...')
+        status.set(t('Đang chuẩn bị...'))
         threading.Thread(target=work, daemon=True).start()
         poll()
 
@@ -441,7 +462,7 @@ def run():
     scan_area = action_area(scan, 12, ' Bắt đầu OCR', start)
 
     # ---------- Ghép file ----------
-    join = pages['Ghép file']
+    join = pages['Ghép sách']
     join.grid_rowconfigure(0, weight=1)
     row_label(join, 0, 'File cần ghép')
     holder = cell(join, 0)
@@ -459,7 +480,7 @@ def run():
     def refresh(sel=()):
         # gợi ý tên theo quyển đầu, không đè tên người dùng tự đặt
         if name.get() in ('', suggested[0]):
-            suggested[0] = f'{Path(files[0]).stem} (ghép)' if files else ''
+            suggested[0] = t(f'{Path(files[0]).stem} (ghép)') if files else ''
             name.set(suggested[0])
         numbers = [str(i) for i in range(1, len(files) + 1)] or ['1']
         book_box.configure(values=numbers)
@@ -495,8 +516,13 @@ def run():
         soft(side, text, cmd, width=100, height=32).pack(pady=(0, 4))
     line(join, 1, 10)
     row_label(join, 2, 'Tên file ghép')
-    ctk.CTkEntry(cell(join, 2), textvariable=name, height=40, width=420, font=font(), fg_color=FIELD,
+    JOINED, TOC = 'Đọc liền từ đầu đến cuối', 'Chia phần theo tập (mục lục)'
+    parts_var = ctk.StringVar(value=data['join_parts'] if data.get('join_parts') in (JOINED, TOC) else TOC)
+    join_name = cell(join, 2)
+    ctk.CTkEntry(join_name, textvariable=name, height=40, width=240, font=font(), fg_color=FIELD,
                  border_width=0, corner_radius=12, text_color=INK).pack(side='left', fill='x', expand=True)
+    ctk.CTkOptionMenu(join_name, values=[JOINED, TOC], variable=parts_var, width=250, height=40, font=font(13),
+                      fg_color=FIELD, button_color=GREEN, text_color=INK, corner_radius=12).pack(side='left', padx=(10, 0))
     line(join, 3, 10)
     row_label(join, 4, 'Định dạng đầu ra')
     jfmt = {k: ctk.BooleanVar(value=k == 'epub') for k in ('epub', 'txt', 'pdf', 'azw3')}
@@ -541,9 +567,12 @@ def run():
                                           'Cần ít nhất 2 file (1 file nếu chỉ thay bìa) và một định dạng.')
         cover = (mode, min(int(cbook.get()), len(files)) - 1 if mode == 'book' else cimage.get())
         args = (list(files), out.get(), name.get(), formats)
-        start_job(join_area, lambda progress: ghep.merge(*args, progress=progress, cover=cover), remember)
+        parts = parts_var.get() == TOC
+        data['join_parts'] = parts_var.get()
+        save_data(data)
+        start_job(join_area, lambda progress: ghep.merge(*args, progress=progress, cover=cover, parts=parts), remember)
 
-    join_area = action_area(join, 7, ' Ghép file', jstart)
+    join_area = action_area(join, 7, ' Ghép sách', jstart)
 
     tabs.set('Chuyển sách')
     show('Chuyển sách')
@@ -604,3 +633,4 @@ def run():
     offer_update()
     root.after(600, show_news)
     root.mainloop()
+    return bool(restart)

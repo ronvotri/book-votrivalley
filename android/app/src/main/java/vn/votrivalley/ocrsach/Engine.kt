@@ -186,7 +186,8 @@ class Engine(private val context: Context) {
     /** sources: (tên gốc, file tạm). */
     /** mode: "book" (bìa quyển thứ index), "new" (chèn bìa mới) hoặc "replace" (bỏ bìa cũ). */
     fun merge(sources: List<Pair<String, File>>, title: String, mode: String = "book", index: Int = 0,
-              newCover: File? = null, rules: Rules? = null, progress: (Int, Int) -> Unit): List<File> {
+              newCover: File? = null, rules: Rules? = null, parts: Boolean = true,
+              progress: (Int, Int) -> Unit): List<File> {
         val strip = mode == "replace"
         val tidy = rules?.let { Tidy(it, sourcePages(sources)) }
         fun clean(list: List<String>) = tidy?.list(list) ?: list
@@ -207,26 +208,27 @@ class Engine(private val context: Context) {
             sources.forEachIndexed { n, (name, file) ->
                 progress(n, sources.size)
                 val label = name.substringBeforeLast('.')
-                text.append("===== $label =====\n\n")
+                if (parts) text.append("===== $label =====\n\n")
                 when (name.substringAfterLast('.').lowercase()) {
                     "epub" -> {
                         Epub.append(w, file, "b$n/", label, strip, tidy)
-                        val parts = clean(Epub.text(file))
-                        parts.forEach { text.append(it).append("\n\n") }
-                        chapters.add(Chapter(label, parts.map { Block("p", it) }.toMutableList()))
+                        val lines = clean(Epub.text(file))
+                        lines.forEach { text.append(it).append("\n\n") }
+                        chapters.add(Chapter(label, lines.map { Block("p", it) }.toMutableList()))
                     }
                     "txt" -> {
                         val raw = file.readText().removePrefix("\uFEFF").replace("\r\n", "\n")
                         val split = if (Regex("\n\\s*\n").containsMatchIn(raw)) Regex("\n\\s*\n") else Regex("\n")
-                        val parts = clean(raw.split(split).map { it.trim() }.filter { it.isNotEmpty() })
-                        val body = parts.joinToString("") { "<p>${esc(it)}</p>" }
-                        w.chapter("b$n/text.xhtml", label, "<h1>${esc(label)}</h1>$body")
+                        val lines = clean(raw.split(split).map { it.trim() }.filter { it.isNotEmpty() })
+                        val body = lines.joinToString("") { "<p>${esc(it)}</p>" }
+                        val heading = if (parts) "<h1>${esc(label)}</h1>" else ""
+                        w.chapter("b$n/text.xhtml", label, heading + body)
                         w.entry(label, "b$n/text.xhtml")
-                        text.append(if (tidy == null) raw.trim() else parts.joinToString("\n\n")).append("\n\n")
-                        chapters.add(Chapter(label, parts.map { Block("p", it) }.toMutableList()))
+                        text.append(if (tidy == null) raw.trim() else lines.joinToString("\n\n")).append("\n\n")
+                        chapters.add(Chapter(label, lines.map { Block("p", it) }.toMutableList()))
                     }
                     "pdf" -> withPdf(file) { r ->
-                        val body = StringBuilder("<h1>${esc(label)}</h1>")
+                        val body = StringBuilder(if (parts) "<h1>${esc(label)}</h1>" else "")
                         for (i in (if (strip) 1 else 0) until r.pageCount) {
                             w.add("b$n/p$i.jpg", jpeg(render(r, i)), "image/jpeg")
                             body.append("<div><img src=\"p$i.jpg\" alt=\"Trang ${i + 1}\" style=\"max-width:100%\"/></div>")
@@ -238,10 +240,12 @@ class Engine(private val context: Context) {
                     else -> error("Không hỗ trợ: $name")
                 }
             }
+            if (!parts && sources.size > 1) w.single(title)
         }
         if (skipped) return listOf(epub)  // PDF chỉ có ảnh trong EPUB, TXT sẽ thiếu nên không xuất
         val pdf = File(out, "$title.pdf")
-        writePdf(pdf, chapters) { ByteArray(0) }
+        val whole = if (parts) chapters else listOf(Chapter(title, chapters.flatMap { it.blocks }.toMutableList()))
+        writePdf(pdf, whole) { ByteArray(0) }
         return listOf(epub, File(out, "$title.txt").apply { writeText(text.toString()) }, pdf)
     }
 

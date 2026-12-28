@@ -1,8 +1,12 @@
 const $ = id => document.getElementById(id);
 let tab = 'scan', source = [], queue = [], busy = false;
 
+translatePage();
+$('ui').textContent = UI === 'en' ? '🌐 VI' : '🌐 EN';
+$('ui').onclick = () => { if (!busy) { localStorage.setItem('ui', UI === 'en' ? 'vi' : 'en'); location.reload(); } };
+
 const status = (text, value) => {
-  $('status').textContent = text;
+  $('status').textContent = t(text);
   if (value !== undefined) { $('bar').value = value; $('percent').textContent = Math.round(value * 100) + '%'; }
 };
 
@@ -14,20 +18,20 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
   $('scan').hidden = tab !== 'scan';
   $('merge').hidden = tab !== 'merge';
-  $('go').textContent = tab === 'scan' ? '▶ Bắt đầu OCR' : '▶ Ghép file';
+  $('go').textContent = tab === 'scan' ? t('▶ Bắt đầu OCR') : t('▶ Ghép sách');
   showCover();
 });
 
 const choose = files => {
   if (!files.length) return;
   source = [...files].sort((a, b) => a.name.localeCompare(b.name, 'vi', { numeric: true }));
-  $('chosen').textContent = source.length === 1 ? source[0].name : `${source.length} ảnh`;
+  $('chosen').textContent = source.length === 1 ? source[0].name : t(`${source.length} ảnh`);
 };
 $('book').onchange = e => choose(e.target.files);
 $('images').onchange = e => choose(e.target.files);
 
 // tên file ghép lấy theo quyển đầu tiên
-const joined = () => `${queue[0].name.replace(/\.[^.]+$/, '')} (ghép)`;
+const joined = () => `${queue[0].name.replace(/\.[^.]+$/, '')} ${UI === 'en' ? '(merged)' : '(ghép)'}`;
 const showQueue = () => {
   $('queue').replaceChildren(...queue.map(f => Object.assign(document.createElement('li'), { textContent: f.name })));
   $('coverbook').replaceChildren(...(queue.length ? queue : [null]).map((_, i) => new Option(i + 1, i)));
@@ -39,8 +43,8 @@ function showCover() {
   const fromBook = tab === 'merge' && $('covermode').value === 'book';
   $('coverbook').hidden = !fromBook;
   $('coverpick').hidden = fromBook;
-  $('covername').textContent = fromBook ? 'Dùng bìa của quyển đã chọn' : newCover ? newCover.name
-    : tab === 'scan' ? 'Giữ bìa gốc' : 'Chưa chọn ảnh bìa';
+  $('covername').textContent = fromBook ? t('Dùng bìa của quyển đã chọn') : newCover ? newCover.name
+    : t(tab === 'scan' ? 'Giữ bìa gốc' : 'Chưa chọn ảnh bìa');
 }
 $('covermode').onchange = showCover;
 $('coverfile').onchange = e => { newCover = e.target.files[0] || newCover; e.target.value = ''; showCover(); };
@@ -62,7 +66,7 @@ const cleanRules = () => $('ads').checked || $('typos').checked
 $('discord').onclick = () => DISCORD ? window.open(DISCORD, '_blank', 'noopener') : status('Link Discord sẽ được cập nhật sau.');
 $('donate').onclick = () => $('support').showModal();
 $('close').onclick = () => $('support').close();
-$('copy').onclick = async () => { await navigator.clipboard.writeText('0161000887445'); $('copy').textContent = 'Đã chép'; };
+$('copy').onclick = async () => { await navigator.clipboard.writeText('0161000887445'); $('copy').textContent = t('Đã chép'); };
 const DISCORD = 'https://discord.gg/z36Hb9775K';
 $('parts').onchange = e => { queue.push(...e.target.files); e.target.value = ''; showQueue(); };
 $('clear').onclick = () => { if (!busy) { queue = []; showQueue(); } };
@@ -134,7 +138,7 @@ async function convert() {
 
 // Trình duyệt tự dàn trang tiếng Việt; người dùng chọn "Lưu dưới dạng PDF" trong hộp thoại In
 function offerPdf(title, text) {
-  const button = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Lưu PDF (chọn "Lưu dưới dạng PDF")' });
+  const button = Object.assign(document.createElement('button'), { type: 'button', textContent: t('Lưu PDF (chọn "Lưu dưới dạng PDF")') });
   button.onclick = () => {
     const frame = Object.assign(document.createElement('iframe'), { hidden: true });
     frame.srcdoc = `<!DOCTYPE html><meta charset="utf-8"><title>${esc(title)}</title><style>@page{size:A5;margin:14mm}body{font:12pt/1.45 Georgia,"Times New Roman",serif}p{margin:0 0 .7em;text-align:justify}</style>`
@@ -146,7 +150,7 @@ function offerPdf(title, text) {
 }
 
 function offer(name, blob) {
-  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name, textContent: 'Tải ' + name });
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name, textContent: t('Tải ' + name) });
   $('results').append(a);
 }
 
@@ -162,7 +166,7 @@ $('go').onclick = async () => {
   $('go').disabled = true;
   $('results').replaceChildren();
   try {
-    const result = tab === 'scan' ? await convert() : { title: joined(), ...await merge(queue, joined(), coverChoice()) };
+    const result = tab === 'scan' ? await convert() : { title: joined(), ...await merge(queue, joined(), coverChoice(), null, $('sections').value === 'toc') };
     if ($('epub').checked) offer(result.title + '.epub', result.epub);
     if ($('txt').checked) offer(result.title + '.txt', new Blob([result.txt], { type: 'text/plain;charset=utf-8' }));
     if ($('pdf').checked) offerPdf(result.title, result.txt);
@@ -175,6 +179,9 @@ $('go').onclick = async () => {
     $('go').disabled = false;
   }
 };
+
+$('sections').value = localStorage.getItem('sections') === 'joined' ? 'joined' : 'toc';
+$('sections').onchange = () => localStorage.setItem('sections', $('sections').value);
 
 // bảng "Có gì mới": hiện một lần sau mỗi bản cập nhật
 const VERSION = '1.1';

@@ -82,6 +82,7 @@ class MainActivity : Activity() {
     private lateinit var typosBox: CheckBox
     private lateinit var language: Spinner
     private lateinit var scanOnly: LinearLayout
+    private lateinit var sections: Spinner
     private val tabs = mutableListOf<TextView>()
     private val queue = mutableListOf<Pair<String, Uri>>()
     private var source: Uri? = null
@@ -117,7 +118,7 @@ class MainActivity : Activity() {
 
     private fun text(value: String, size: Float = 16f, bold: Boolean = false, color: Int = INK) =
         TextView(this).apply {
-            text = value
+            text = t(value)
             textSize = size
             setTextColor(color)
             if (bold) typeface = Typeface.DEFAULT_BOLD
@@ -152,7 +153,7 @@ class MainActivity : Activity() {
         parent.put(View(this).apply { setBackgroundColor(LINE) }, -1, 2, top = 18)
 
     private fun check(value: String, key: String, initial: Boolean = true) = CheckBox(this).apply {
-        text = value
+        text = t(value)
         textSize = 16f
         setTextColor(INK)
         buttonTintList = ColorStateList.valueOf(GREEN)
@@ -162,6 +163,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Lang.english = prefs.getString("ui", "vi") == "en"
         window.statusBarColor = BG
         window.navigationBarColor = BG
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
@@ -180,6 +182,14 @@ class MainActivity : Activity() {
         links.put(chip("Discord", 0, SOFT, LINE, true).apply { setOnClickListener { openDiscord() } }, 0, -2, 1f)
         links.put(chip("💜 Donate", 0, SOFT, LINE, true).apply { setOnClickListener { showDonate() } }, 0, -2, 1f,
             left = 10)
+        links.put(chip(if (Lang.english) "🌐 VI" else "🌐 EN", 0, SOFT, LINE, true).apply {
+            setOnClickListener {
+                if (!busy) {
+                    prefs.edit().putString("ui", if (Lang.english) "vi" else "en").apply()
+                    recreate()
+                }
+            }
+        }, -2, -2, left = 10)
         card.put(links, top = 10)
         val title = row()
         title.put(text("Votri Valley Books", 25f, true), -2)
@@ -190,7 +200,7 @@ class MainActivity : Activity() {
             background = shape(FIELD, 14)
             setPadding(dp(4), dp(4), dp(4), dp(4))
         }
-        for ((i, name) in listOf("Chuyển sách", "Ghép file").withIndex()) {
+        for ((i, name) in listOf("Chuyển sách", "Ghép sách").withIndex()) {
             val tab = text(name, 15f, true).apply { gravity = Gravity.CENTER; setOnClickListener { show(i == 1) } }
             tabs.add(tab)
             switcher.put(tab, 0, 38, 1f)
@@ -223,6 +233,10 @@ class MainActivity : Activity() {
         edit.put(chip("Xóa hết", R.drawable.file, SOFT, LINE, true)
             .apply { setOnClickListener { if (!busy) { queue.clear(); showQueue() } } }, 0, -2, 1f, left = 10)
         mergePage.put(edit, top = 10)
+        mergePage.put(text("Cách ghép", 19f, true), top = 12)
+        sections = spinner(listOf("Chia phần theo tập (mục lục)", "Đọc liền từ đầu đến cuối"))
+        sections.setSelection(prefs.getInt("sections", 0))
+        mergePage.put(sections, top = 6)
         divider(mergePage)
         card.put(mergePage)
 
@@ -313,9 +327,9 @@ class MainActivity : Activity() {
     private fun showNews() {
         val version = packageManager.getPackageInfo(packageName, 0).versionName ?: return
         if (prefs.getString("seen", "") == version) return
-        AlertDialog.Builder(this).setTitle("🆕 Có gì mới")
-            .setMessage("• Đọc được sách tiếng Anh\n• Chữ cái đầu in to không còn bị mất hay sai\n• Thêm tùy chọn xóa watermark, sửa lỗi chính tả\n• Sửa lỗi không chuyển được sách trên iPhone đời cũ")
-            .setPositiveButton("Đã hiểu", null)
+        AlertDialog.Builder(this).setTitle(t("🆕 Có gì mới"))
+            .setMessage(t("• Đọc được sách tiếng Anh\n• Chữ cái đầu in to không còn bị mất hay sai\n• Thêm tùy chọn xóa watermark, sửa lỗi chính tả\n• Sửa lỗi không chuyển được sách trên iPhone đời cũ"))
+            .setPositiveButton(t("Đã hiểu"), null)
             .setOnDismissListener { prefs.edit().putString("seen", version).apply() }
             .show()
     }
@@ -337,8 +351,8 @@ class MainActivity : Activity() {
             .firstOrNull { it.getString("name").endsWith(".apk") }?.getString("browser_download_url") ?: return@thread
         runOnUiThread {
             if (isFinishing) return@runOnUiThread
-            AlertDialog.Builder(this).setTitle("Đã có bản mới $tag").setMessage("Tải về và cài ngay?")
-                .setPositiveButton("Cập nhật") { _, _ -> update(apk) }.setNegativeButton("Để sau", null).show()
+            AlertDialog.Builder(this).setTitle(t("Đã có bản mới $tag")).setMessage(t("Tải về và cài ngay?"))
+                .setPositiveButton(t("Cập nhật")) { _, _ -> update(apk) }.setNegativeButton(t("Để sau"), null).show()
         }
     }
 
@@ -395,7 +409,7 @@ class MainActivity : Activity() {
         scanPage.visibility = if (merge) View.GONE else View.VISIBLE
         mergePage.visibility = if (merge) View.VISIBLE else View.GONE
         scanOnly.visibility = if (merge) View.GONE else View.VISIBLE
-        go.text = if (merge) "▶  Ghép file" else "▶  Bắt đầu OCR"
+        go.text = t(if (merge) "▶  Ghép sách" else "▶  Bắt đầu OCR")
         showCover()
         tabs.forEachIndexed { i, t ->
             val on = (i == 1) == merge
@@ -405,7 +419,7 @@ class MainActivity : Activity() {
     }
 
     private fun spinner(items: List<String>) = Spinner(this).apply {
-        adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, items)
+        adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, items.map { t(it) })
     }
 
     private fun showCover() {
@@ -415,13 +429,13 @@ class MainActivity : Activity() {
         coverBook.visibility = if (fromBook) View.VISIBLE else View.GONE
         coverPick.visibility = if (fromBook) View.GONE else View.VISIBLE
         coverName.text = newCover?.takeIf { !fromBook }?.let { name(it) }
-            ?: if (fromBook) "Dùng bìa của quyển đã chọn" else if (merging) "Chưa chọn ảnh bìa" else "Giữ bìa gốc"
+            ?: t(if (fromBook) "Dùng bìa của quyển đã chọn" else if (merging) "Chưa chọn ảnh bìa" else "Giữ bìa gốc")
     }
 
     private fun openDiscord() {
         if (DISCORD.isEmpty()) {
-            AlertDialog.Builder(this).setMessage("Link Discord sẽ được cập nhật trong bản sau.")
-                .setPositiveButton("Đóng", null).show()
+            AlertDialog.Builder(this).setMessage(t("Link Discord sẽ được cập nhật trong bản sau."))
+                .setPositiveButton(t("Đóng"), null).show()
         } else startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(DISCORD)))
     }
 
@@ -431,28 +445,28 @@ class MainActivity : Activity() {
     private fun editRules() {
         val input = EditText(this).apply {
             setText(prefs.getString("rules", ""))
-            hint = "Sách được chia sẻ bởi nhóm ABC\nĐăm phần=Đàm phán"
+            hint = t("Sách được chia sẻ bởi nhóm ABC\nĐăm phần=Đàm phán")
             minLines = 5
             gravity = Gravity.TOP
         }
-        AlertDialog.Builder(this).setTitle("Từ cần xóa hoặc sửa")
-            .setMessage("Mỗi dòng một mục. Gõ chữ cần xóa, hoặc viết sai=đúng để thay.")
+        AlertDialog.Builder(this).setTitle(t("Từ cần xóa hoặc sửa"))
+            .setMessage(t("Mỗi dòng một mục. Gõ chữ cần xóa, hoặc viết sai=đúng để thay."))
             .setView(column().apply { setPadding(dp(20), 0, dp(20), 0); put(input) })
-            .setPositiveButton("Lưu") { _, _ -> prefs.edit().putString("rules", input.text.toString()).apply() }
-            .setNegativeButton("Hủy", null).show()
+            .setPositiveButton(t("Lưu")) { _, _ -> prefs.edit().putString("rules", input.text.toString()).apply() }
+            .setNegativeButton(t("Hủy"), null).show()
     }
 
     private fun showDonate() {
         val box = column().apply { setPadding(dp(20), dp(8), dp(20), 0) }
-        box.put(text(DONATE_TEXT, 15f).apply { gravity = Gravity.CENTER })
+        box.put(text(if (Lang.english) "$DONATE_EN\n\nVietcombank\nLe Ngoc Hung\n$ACCOUNT" else DONATE_TEXT, 15f).apply { gravity = Gravity.CENTER })
         box.put(ImageView(this).apply { setImageResource(R.drawable.donate_qr); adjustViewBounds = true }, -1, 320,
             top = 10)
-        AlertDialog.Builder(this).setTitle("💜 Ủng hộ các dự án của mình")
+        AlertDialog.Builder(this).setTitle(t("💜 Ủng hộ các dự án của mình"))
             .setView(ScrollView(this).apply { addView(box) })
-            .setPositiveButton("Đóng", null)
-            .setNeutralButton("Chép số tài khoản") { _, _ ->
+            .setPositiveButton(t("Đóng"), null)
+            .setNeutralButton(t("Chép số tài khoản")) { _, _ ->
                 getSystemService(ClipboardManager::class.java)
-                    .setPrimaryClip(ClipData.newPlainText("Số tài khoản", ACCOUNT))
+                    .setPrimaryClip(ClipData.newPlainText(t("Số tài khoản"), ACCOUNT))
                 toast("Đã chép số tài khoản.")
             }.show()
     }
@@ -460,7 +474,7 @@ class MainActivity : Activity() {
     private fun output(): Uri? = prefs.getString("outdir", null)?.let(Uri::parse)
 
     private fun showPlace() {
-        place.text = output()?.let { DocumentsContract.getTreeDocumentId(it).substringAfter(':').ifEmpty { "Bộ nhớ máy" } }
+        place.text = output()?.let { DocumentsContract.getTreeDocumentId(it).substringAfter(':').ifEmpty { t("Bộ nhớ máy") } }
             ?: "Downloads"
     }
 
@@ -542,10 +556,10 @@ class MainActivity : Activity() {
     }
 
     private fun showQueue() {
-        list.text = if (queue.isEmpty()) "Chưa có file. Thêm theo thứ tự muốn ghép."
+        list.text = if (queue.isEmpty()) t("Chưa có file. Thêm theo thứ tự muốn ghép.")
         else queue.mapIndexed { i, f -> "${i + 1}. ${f.first}" }.joinToString("\n")
         coverBook.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item,
-            (1..maxOf(1, queue.size)).map { "Quyển $it" })
+            (1..maxOf(1, queue.size)).map { t("Quyển $it") })
     }
 
     private fun start() {
@@ -562,11 +576,13 @@ class MainActivity : Activity() {
             val index = coverBook.selectedItemPosition.coerceAtLeast(0)
             val art = newCover
             val items = queue.toList()
+            val parts = sections.selectedItemPosition == 0
+            prefs.edit().putInt("sections", sections.selectedItemPosition).apply()
             run("Đang ghép", wanted) { progress ->
                 val files = items.mapIndexed { i, f -> f.first to copy(f.second, File(cacheDir, "in$i")) }
                 val picture = if (mode == "book") null else copy(art!!, File(cacheDir, "cover"))
-                Engine(this).merge(files, "${items[0].first.substringBeforeLast('.')} (ghép)", mode, index, picture,
-                    progress = progress)
+                Engine(this).merge(files, "${items[0].first.substringBeforeLast('.')} (${if (Lang.english) "merged" else "ghép"})", mode, index,
+                    picture, parts = parts, progress = progress)
             }
         } else {
             val uri = source ?: return toast("Hãy chọn sách trước.")
@@ -588,7 +604,7 @@ class MainActivity : Activity() {
     }
 
     private fun toast(message: String) {
-        status.text = message
+        status.text = t(message)
     }
 
     /** Lưu vào thư mục đã chọn, mặc định là Downloads. */
@@ -614,7 +630,7 @@ class MainActivity : Activity() {
         go.alpha = 0.5f
         bar.progress = 0
         percent.text = "0%"
-        status.text = "$label..."
+        status.text = t("$label...")
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         thread {
             val result = try {
@@ -623,7 +639,7 @@ class MainActivity : Activity() {
                         bar.max = total
                         bar.progress = done
                         percent.text = "${done * 100 / total}%"
-                        status.text = "$label $done/$total. Giữ app đang mở."
+                        status.text = t("$label $done/$total. Giữ app đang mở.")
                     }
                 }.filter { it.extension in wanted }
                 check(files.isNotEmpty()) { "Định dạng đã chọn không xuất được (ghép từ PDF chỉ ra EPUB)." }
@@ -643,12 +659,12 @@ class MainActivity : Activity() {
         result.onSuccess { names ->
             bar.progress = bar.max
             percent.text = "100%"
-            status.text = "Xong rồi! Đã lưu ${names.size} file."
+            status.text = t("Xong rồi! Đã lưu ${names.size} file.")
             val time = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.US).format(Date())
             val old = prefs.getString("history", "")!!.lines().filter { it.isNotBlank() }
             prefs.edit().putString("history", (names.map { "$it\n" + time } .map { it.replace("\n", " · ") } + old)
                 .take(40).joinToString("\n")).apply()
-        }.onFailure { status.text = "Lỗi: ${it.message}" }
+        }.onFailure { status.text = t("Lỗi: ${it.message}") }
     }
 
     private fun openOutput() {
@@ -666,16 +682,17 @@ class MainActivity : Activity() {
 
     private fun showHistory() {
         val history = prefs.getString("history", "")!!
-        AlertDialog.Builder(this).setTitle("Lịch sử").setMessage(history.ifBlank { "Chưa có file nào." })
-            .setPositiveButton("Đóng", null)
-            .setNeutralButton("Xóa lịch sử") { _, _ -> prefs.edit().remove("history").apply() }.show()
+        AlertDialog.Builder(this).setTitle(t("Lịch sử")).setMessage(history.ifBlank { t("Chưa có file nào.") })
+            .setPositiveButton(t("Đóng"), null)
+            .setNeutralButton(t("Xóa lịch sử")) { _, _ -> prefs.edit().remove("history").apply() }.show()
     }
 
     private fun showSettings() {
-        AlertDialog.Builder(this).setTitle("Cài đặt")
-            .setMessage("Sách được xử lý ngay trên điện thoại, không gửi đi đâu.\n\nNơi lưu hiện tại: ${place.text}")
-            .setPositiveButton("Đóng", null)
-            .setNeutralButton("Lưu vào Downloads") { _, _ ->
+        AlertDialog.Builder(this).setTitle(t("Cài đặt"))
+            .setMessage(if (Lang.english) "Books are processed on this phone and sent nowhere.\n\nSave folder: ${place.text}"
+            else "Sách được xử lý ngay trên điện thoại, không gửi đi đâu.\n\nNơi lưu hiện tại: ${place.text}")
+            .setPositiveButton(t("Đóng"), null)
+            .setNeutralButton(t("Lưu vào Downloads")) { _, _ ->
                 prefs.edit().remove("outdir").apply()
                 showPlace()
             }.show()

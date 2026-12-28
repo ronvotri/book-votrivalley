@@ -65,6 +65,30 @@ class CoreTest {
     }
 
     @Test
+    fun translatesAndJoinsContents() {
+        Lang.english = true
+        assertEquals("Merging 1/2. Keep the app open.", t("Đang ghép 1/2. Giữ app đang mở."))
+        assertEquals("Book 3", t("Quyển 3"))
+        assertEquals("Error: Choose a new cover image.", t("Lỗi: Hãy chọn ảnh bìa mới."))
+        assertEquals("Recognising...", t("Đang nhận dạng..."))
+        Lang.english = false
+        assertEquals("Quyển 3", t("Quyển 3"))
+        val joined = java.io.File.createTempFile("joined", ".epub")
+        EpubWriter(joined.outputStream(), "B").use { w ->
+            w.chapter("a.xhtml", "A", "<p>1</p>")
+            w.entry("A", "a.xhtml")
+            w.chapter("b.xhtml", "B", "<p>2</p>")
+            w.entry("B", "b.xhtml")
+            w.single("Cả cuốn")
+        }
+        java.util.zip.ZipFile(joined).use { zip ->
+            val nav = String(Epub.read(zip, "OEBPS/nav.xhtml"))
+            assertEquals(1, Regex("<li>").findAll(nav).count())
+            assertTrue("Cả cuốn" in nav)
+        }
+    }
+
+    @Test
     fun replacingCoverDropsTheOldOne() {
         val old = byteArrayOf(1, 2, 3)
         val source = java.io.File.createTempFile("cover", ".epub")

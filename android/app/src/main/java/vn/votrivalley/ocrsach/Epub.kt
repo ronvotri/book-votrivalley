@@ -72,6 +72,13 @@ class EpubWriter(out: OutputStream, private val title: String, private val lang:
         toc.add(label to path)
     }
 
+    /** Đọc liền: mục lục chỉ còn một mục ở đầu sách. */
+    fun single(label: String) {
+        val start = toc.firstOrNull()?.second ?: return
+        toc.clear()
+        toc.add(label to start)
+    }
+
     private fun page(t: String, body: String) = ("<?xml version=\"1.0\" encoding=\"utf-8\"?><!DOCTYPE html>" +
         "<html xmlns=\"http://www.w3.org/1999/xhtml\" xmlns:epub=\"http://www.idpf.org/2007/ops\" lang=\"$lang\">" +
         "<head><title>${esc(t)}</title></head><body>$body</body></html>").toByteArray()
