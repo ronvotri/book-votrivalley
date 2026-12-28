@@ -23,9 +23,9 @@ jobs:
           D="dist/Votri Valley Books"; T="/c/Program Files/Tesseract-OCR"
           mkdir -p "$D/tesseract" "$D/tessdata"
           cp "$T"/tesseract.exe "$T"/*.dll "$D/tesseract/"
-          curl -sSfL -o "$D/tessdata/vie.traineddata" https://github.com/tesseract-ocr/tessdata_best/raw/main/vie.traineddata
-          curl -sSfL -o "$D/tessdata/eng.traineddata" https://github.com/tesseract-ocr/tessdata_best/raw/main/eng.traineddata
-          curl -sSfL -o "$D/tesseract/LICENSE-Tesseract.txt" https://raw.githubusercontent.com/tesseract-ocr/tesseract/main/LICENSE
+          curl -sSfL --retry 5 --retry-delay 10 --retry-all-errors -o "$D/tessdata/vie.traineddata" https://github.com/tesseract-ocr/tessdata_best/raw/main/vie.traineddata
+          curl -sSfL --retry 5 --retry-delay 10 --retry-all-errors -o "$D/tessdata/eng.traineddata" https://github.com/tesseract-ocr/tessdata_best/raw/main/eng.traineddata
+          curl -sSfL --retry 5 --retry-delay 10 --retry-all-errors -o "$D/tesseract/LICENSE-Tesseract.txt" https://raw.githubusercontent.com/tesseract-ocr/tesseract/main/LICENSE
       - name: Chạy thử bản đóng gói
         shell: pwsh
         run: |
@@ -66,8 +66,8 @@ jobs:
             export KEYSTORE_FILE="$RUNNER_TEMP/votri.p12"
           fi
           mkdir -p android/app/src/main/assets/tessdata
-          curl -sSfL -o android/app/src/main/assets/tessdata/vie.traineddata https://github.com/tesseract-ocr/tessdata_fast/raw/main/vie.traineddata
-          curl -sSfL -o android/app/src/main/assets/tessdata/eng.traineddata https://github.com/tesseract-ocr/tessdata_fast/raw/main/eng.traineddata
+          curl -sSfL --retry 5 --retry-delay 10 --retry-all-errors -o android/app/src/main/assets/tessdata/vie.traineddata https://github.com/tesseract-ocr/tessdata_fast/raw/main/vie.traineddata
+          curl -sSfL --retry 5 --retry-delay 10 --retry-all-errors -o android/app/src/main/assets/tessdata/eng.traineddata https://github.com/tesseract-ocr/tessdata_fast/raw/main/eng.traineddata
           cd android && gradle --no-daemon testDebugUnitTest assembleDebug
           cp app/build/outputs/apk/debug/app-debug.apk ../VotriValleyBooks-Android.apk
       - name: Kiểm tra chữ ký APK

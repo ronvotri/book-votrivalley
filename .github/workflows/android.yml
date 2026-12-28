@@ -17,8 +17,8 @@ jobs:
       - name: Tải dữ liệu tiếng Việt
         run: |
           mkdir -p android/app/src/main/assets/tessdata
-          curl -sSfL -o android/app/src/main/assets/tessdata/vie.traineddata https://github.com/tesseract-ocr/tessdata_fast/raw/main/vie.traineddata
-          curl -sSfL -o android/app/src/main/assets/tessdata/eng.traineddata https://github.com/tesseract-ocr/tessdata_fast/raw/main/eng.traineddata
+          curl -sSfL --retry 5 --retry-delay 10 --retry-all-errors -o android/app/src/main/assets/tessdata/vie.traineddata https://github.com/tesseract-ocr/tessdata_fast/raw/main/vie.traineddata
+          curl -sSfL --retry 5 --retry-delay 10 --retry-all-errors -o android/app/src/main/assets/tessdata/eng.traineddata https://github.com/tesseract-ocr/tessdata_fast/raw/main/eng.traineddata
       - name: Kiểm thử và dựng APK
         working-directory: android
         run: |
@@ -41,8 +41,8 @@ jobs:
       - name: Tải dữ liệu tiếng Việt
         run: |
           mkdir -p android/app/src/main/assets/tessdata
-          curl -sSfL -o android/app/src/main/assets/tessdata/vie.traineddata https://github.com/tesseract-ocr/tessdata_fast/raw/main/vie.traineddata
-          curl -sSfL -o android/app/src/main/assets/tessdata/eng.traineddata https://github.com/tesseract-ocr/tessdata_fast/raw/main/eng.traineddata
+          curl -sSfL --retry 5 --retry-delay 10 --retry-all-errors -o android/app/src/main/assets/tessdata/vie.traineddata https://github.com/tesseract-ocr/tessdata_fast/raw/main/vie.traineddata
+          curl -sSfL --retry 5 --retry-delay 10 --retry-all-errors -o android/app/src/main/assets/tessdata/eng.traineddata https://github.com/tesseract-ocr/tessdata_fast/raw/main/eng.traineddata
       - name: Bật KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
