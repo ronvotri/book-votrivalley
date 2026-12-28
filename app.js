@@ -184,7 +184,7 @@ $('sections').value = localStorage.getItem('sections') === 'joined' ? 'joined' :
 $('sections').onchange = () => localStorage.setItem('sections', $('sections').value);
 
 // bảng "Có gì mới": hiện một lần sau mỗi bản cập nhật
-const VERSION = '1.1';
+const VERSION = '1.2';
 if (localStorage.getItem('seen') !== VERSION) $('news').showModal?.();
 $('gotit').onclick = () => $('news').close();
 $('news').onclose = () => localStorage.setItem('seen', VERSION);
