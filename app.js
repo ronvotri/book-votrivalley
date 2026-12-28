@@ -10,6 +10,7 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   if (busy) return;
   tab = b.dataset.tab;
   $('covermode').hidden = tab !== 'merge';
+  $('scanonly').hidden = tab !== 'scan';
   document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
   $('scan').hidden = tab !== 'scan';
   $('merge').hidden = tab !== 'merge';
@@ -46,6 +47,8 @@ $('coverfile').onchange = e => { newCover = e.target.files[0] || newCover; e.tar
 const coverChoice = () => tab === 'merge' && $('covermode').value === 'book'
   ? { mode: 'book', index: +$('coverbook').value } : { mode: $('covermode').value, file: newCover };
 
+$('lang').value = localStorage.getItem('lang') === 'eng' ? 'eng' : 'vie';
+$('lang').onchange = () => localStorage.setItem('lang', $('lang').value);
 // nhớ lựa chọn làm sạch giữa các lần mở
 for (const id of ['ads', 'typos']) {
   $(id).checked = localStorage.getItem(id) !== '0';
@@ -101,8 +104,8 @@ async function pages() {
 }
 
 async function convert() {
-  status('Đang tải bộ nhận dạng tiếng Việt...', 0);
-  const worker = await Tesseract.createWorker('vie');
+  status('Đang tải bộ nhận dạng chữ...', 0);
+  const worker = await Tesseract.createWorker($('lang').value);
   try {
     await worker.setParameters({ tessedit_pageseg_mode: '4' });
     const book = await pages(), texts = [];
@@ -111,13 +114,15 @@ async function convert() {
       texts.push((await worker.recognize(await book.get(i))).data.text.normalize('NFC'));
     }
     const title = source.length === 1 ? source[0].name.replace(/\.[^.]+$/, '') : 'Sách từ ảnh';
-    const rules = cleanRules();
+    const english = $('lang').value === 'eng';
+    let rules = cleanRules();
+    if (rules && english) rules = { ...rules, typos: false };  // sửa lỗi chính tả chỉ dành cho tiếng Việt
     let body = texts;
     if (rules !== null) {
       const lines = texts.map(t => t.split('\n')), clean = cleaner(rules, lines);
       body = lines.map(page => page.map(l => l.trim() ? clean(l) || null : l).filter(l => l !== null).join('\n'));
     }
-    const list = chapters(body), epub = new Epub(title);
+    const list = chapters(body), epub = new Epub(title, english ? 'en' : 'vi');
     const first = await book.get(0);
     await epub.cover(await prepareCover(newCover || first, first));
     list.forEach((c, i) => epub.chapter(`ch${i}.xhtml`, c.title, `<h1>${esc(c.title)}</h1>` + c.blocks.map(p => `<p>${esc(p)}</p>`).join('')));
@@ -150,14 +155,14 @@ $('go').onclick = async () => {
   if (tab === 'scan' && !source.length) return status('Hãy chọn sách trước.');
   if (tab === 'merge') {
     const mode = $('covermode').value;
-    if (!queue.length || (queue.length < 2 && mode === 'book' && !cleanRules())) return status('Cần ít nhất 2 file để ghép (1 file nếu chỉ thay bìa).');
+    if (!queue.length || (queue.length < 2 && mode === 'book')) return status('Cần ít nhất 2 file để ghép (1 file nếu chỉ thay bìa).');
     if (mode !== 'book' && !newCover) return status('Hãy chọn ảnh bìa mới.');
   }
   busy = true;
   $('go').disabled = true;
   $('results').replaceChildren();
   try {
-    const result = tab === 'scan' ? await convert() : { title: joined(), ...await merge(queue, joined(), coverChoice(), cleanRules()) };
+    const result = tab === 'scan' ? await convert() : { title: joined(), ...await merge(queue, joined(), coverChoice()) };
     if ($('epub').checked) offer(result.title + '.epub', result.epub);
     if ($('txt').checked) offer(result.title + '.txt', new Blob([result.txt], { type: 'text/plain;charset=utf-8' }));
     if ($('pdf').checked) offerPdf(result.title, result.txt);
