@@ -124,17 +124,18 @@ def _window():
         button = soft(d, 'Chép số tài khoản', copy, width=220)
         button.pack(pady=8)
 
-    NEWS = '• Bản đầu tiên: chuyển ảnh, PDF, CBZ thành truyện\n• Ghép nhiều tập, đổi bìa, chia phần theo tập\n• Giao diện Tiếng Việt / English'
+    NEWS = '• Xuất AZW3: app tự cài Calibre giúp bạn'
+    NEWS_ID = f'{capnhat.VERSION}-azw3'  # đổi mỗi lần có tin mới
 
     def show_news():
         # hiện một lần sau mỗi bản cập nhật
-        if data.get('seen') == capnhat.VERSION:
+        if data.get('seen') == NEWS_ID:
             return
         d = dialog('🆕 Có gì mới', '560x260')
         ctk.CTkLabel(d, text=NEWS, font=font(15), text_color=INK, justify='left').pack(anchor='w', padx=28)
 
         def close():
-            data['seen'] = capnhat.VERSION
+            data['seen'] = NEWS_ID
             save()
             d.destroy()
 
