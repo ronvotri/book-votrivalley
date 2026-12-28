@@ -305,7 +305,19 @@ class MainActivity : Activity() {
             setBackgroundColor(BG)
             addView(root)
         })
+        showNews()
         checkUpdate()
+    }
+
+    /** Hiện một lần sau mỗi bản cập nhật. */
+    private fun showNews() {
+        val version = packageManager.getPackageInfo(packageName, 0).versionName ?: return
+        if (prefs.getString("seen", "") == version) return
+        AlertDialog.Builder(this).setTitle("🆕 Có gì mới")
+            .setMessage("• Đọc được sách tiếng Anh\n• Chữ cái đầu in to không còn bị mất hay sai\n• Thêm tùy chọn xóa watermark, sửa lỗi chính tả\n• Sửa lỗi không chuyển được sách trên iPhone đời cũ")
+            .setPositiveButton("Đã hiểu", null)
+            .setOnDismissListener { prefs.edit().putString("seen", version).apply() }
+            .show()
     }
 
     /** Hỏi GitHub xem có bản phát hành mới hơn không; lỗi mạng thì bỏ qua. */

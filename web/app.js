@@ -175,3 +175,9 @@ $('go').onclick = async () => {
     $('go').disabled = false;
   }
 };
+
+// bảng "Có gì mới": hiện một lần sau mỗi bản cập nhật
+const VERSION = '1.1';
+if (localStorage.getItem('seen') !== VERSION) $('news').showModal?.();
+$('gotit').onclick = () => $('news').close();
+$('news').onclose = () => localStorage.setItem('seen', VERSION);

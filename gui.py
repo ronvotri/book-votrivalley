@@ -122,6 +122,22 @@ def run():
         ctk.CTkLabel(d, text=title, font=font(22, 'bold'), text_color=INK).pack(anchor='w', padx=24, pady=(18, 8))
         return d
 
+    def show_news():
+        # hiện một lần sau mỗi bản cập nhật
+        if data.get('seen') == capnhat.VERSION:
+            return
+        d = dialog('🆕 Có gì mới', 280)
+        ctk.CTkLabel(d, text='• Đọc được sách tiếng Anh\n• Chữ cái đầu in to không còn bị mất hay sai\n• Thêm tùy chọn xóa watermark, sửa lỗi chính tả\n• Sửa lỗi không chuyển được sách trên iPhone đời cũ', font=font(15), text_color=INK,
+                     justify='left').pack(anchor='w', padx=28)
+
+        def close():
+            data['seen'] = capnhat.VERSION
+            save_data(data)
+            d.destroy()
+
+        d.protocol('WM_DELETE_WINDOW', close)
+        soft(d, 'Đã hiểu', close, width=140).pack(pady=16)
+
     def show_history():
         d = dialog('Lịch sử', 440)
         box = ctk.CTkScrollableFrame(d, fg_color='transparent')
@@ -586,4 +602,5 @@ def run():
         poll()
 
     offer_update()
+    root.after(600, show_news)
     root.mainloop()
