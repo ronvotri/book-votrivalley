@@ -229,7 +229,8 @@ async function sourcePages(files) {
   return pages;
 }
 
-async function merge(files, title, choice = { mode: 'book', index: 0 }, rules = null) {
+// parts: chia phần theo tập; false = đọc liền, không chèn tên quyển
+async function merge(files, title, choice = { mode: 'book', index: 0 }, rules = null, parts = true) {
   const clean = rules === null ? null : cleaner(rules, await sourcePages(files));
   const tidy = list => clean ? list.map(clean).filter(Boolean) : list;
   const out = new Epub(title), text = [], strip = choice.mode === 'replace';
@@ -244,12 +245,12 @@ async function merge(files, title, choice = { mode: 'book', index: 0 }, rules = 
   }
   for (const [n, file] of files.entries()) {
     const label = file.name.replace(/\.[^.]+$/, ''), pre = `b${n}/`;
-    text.push(`===== ${label} =====`);
+    if (parts) text.push(`===== ${label} =====`);
     if (file.name.toLowerCase().endsWith('.txt')) {
       const raw = (await file.text()).replace(/^\ufeff/, '').replace(/\r\n/g, '\n');
-      const parts = raw.split(/\n\s*\n/.test(raw) ? /\n\s*\n/ : /\n/).filter(s => s.trim());
-      const kept = tidy(parts.map(p => p.trim()));
-      out.chapter(pre + 'text.xhtml', label, `<h1>${esc(label)}</h1>` + kept.map(p => `<p>${esc(p)}</p>`).join(''));
+      const blocks = raw.split(/\n\s*\n/.test(raw) ? /\n\s*\n/ : /\n/).filter(s => s.trim());
+      const kept = tidy(blocks.map(p => p.trim()));
+      out.chapter(pre + 'text.xhtml', label, (parts ? `<h1>${esc(label)}</h1>` : '') + kept.map(p => `<p>${esc(p)}</p>`).join(''));
       text.push(clean ? kept.join('\n\n') : raw.trim());
       continue;
     }
@@ -279,5 +280,6 @@ async function merge(files, title, choice = { mode: 'book', index: 0 }, rules = 
       text.push(...tidy(htmlText(await book.read(s.path))));
     }
   }
+  if (!parts && files.length > 1 && out.toc.length) out.toc = [[title, out.toc[0][1]]];
   return { epub: await out.blob(), txt: text.join('\n\n') + '\n' };
 }
