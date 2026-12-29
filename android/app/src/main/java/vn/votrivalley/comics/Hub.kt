@@ -17,9 +17,9 @@ import java.net.URL
 import kotlin.concurrent.thread
 
 /** Nút và bảng VotriValley Apps của bản Android: chỉ liệt kê bản Android. */
-private class Entry(val icon: Int, val name: String, val vi: String, val en: String, val pkg: String?, val page: String)
+private class Entry(val icon: Int, val name: String, val vi: String, val en: String, val pkg: String, val page: String,
+                    val prefix: String, val asset: String)
 
-private const val SITE = "https://ronvotri.github.io/book-votrivalley/"
 private const val RELEASES = "https://github.com/ronvotri/book-votrivalley/releases"
 private const val API = "https://api.github.com/repos/ronvotri/book-votrivalley/releases?per_page=100"
 private const val GREEN_DOT = 0xFF2F7A45.toInt()
@@ -27,13 +27,17 @@ private const val TEXT_INK = 0xFF3B2A24.toInt()
 
 private val ENTRIES = listOf(
     Entry(R.drawable.hub_books, "VotriValley Books", "Sách scan → ebook chữ, ghép sách", "Scanned books → text ebooks, merge",
-        "vn.votrivalley.ocrsach", "$RELEASES/latest"),
+        "vn.votrivalley.ocrsach", "$RELEASES/latest",
+        "v", "VotriValleyBooks-Android.apk"),
     Entry(R.drawable.hub_comics, "VotriValley Comics", "Ảnh, PDF → ebook truyện tranh", "Images, PDF → comic ebooks",
-        "vn.votrivalley.comics", "$RELEASES?q=comics&expanded=true"),
+        "vn.votrivalley.comics", "$RELEASES?q=comics&expanded=true",
+        "comics-v", "VotriValleyComics-Android.apk"),
     Entry(R.drawable.hub_cleaner, "VotriValley RemoveAD", "Lọc ảnh quảng cáo trong truyện", "Remove ad images from comics",
-        null, "${SITE}removead/"),
+        "vn.votrivalley.removead", "$RELEASES?q=removead&expanded=true",
+        "removead-v", "VotriValley-RemoveAD-Android.apk"),
     Entry(R.drawable.hub_downloader, "VotriValley DownPic", "Tải ảnh và PDF từ trang web",
-        "Download images and PDFs from web pages", null, "${SITE}downpic/"),
+        "Download images and PDFs from web pages", "vn.votrivalley.downpic", "$RELEASES?q=downpic&expanded=true",
+        "downpic-v", "VotriValley-DownPic-Android.apk"),
 )
 
 private fun Activity.px(v: Int) = (v * resources.displayMetrics.density).toInt()
@@ -55,20 +59,16 @@ private fun Activity.label(value: String, size: Float, color: Int = TEXT_INK) = 
 
 /** Tải thẳng file của bản mới nhất; không hỏi được GitHub thì mở trang phát hành. */
 private fun Activity.download(app: Entry) = thread {
-    val (prefix, asset) = when (app.name.substringAfter(' ')) {
-        "Books" -> "v" to "VotriValleyBooks-Android.apk"
-        else -> "comics-v" to "VotriValleyComics-Android.apk"
-    }
     val link = try {
         val connection = URL(API).openConnection().apply { connectTimeout = 6000; readTimeout = 6000 }
         val releases = JSONArray(connection.getInputStream().bufferedReader().use { it.readText() })
         val newest = (0 until releases.length()).map { releases.getJSONObject(it) }
-            .filter { it.getString("tag_name").startsWith(prefix) && !it.optBoolean("draft") }
+            .filter { it.getString("tag_name").startsWith(app.prefix) && !it.optBoolean("draft") }
             .maxByOrNull { release ->
                 Regex("\\d+").findAll(release.getString("tag_name")).fold(0L) { sum, part -> sum * 1000 + part.value.toLong() }
             }
         val files = newest!!.getJSONArray("assets")
-        (0 until files.length()).map { files.getJSONObject(it) }.first { it.getString("name") == asset }
+        (0 until files.length()).map { files.getJSONObject(it) }.first { it.getString("name") == app.asset }
             .getString("browser_download_url")
     } catch (e: Exception) {
         app.page
@@ -87,16 +87,15 @@ private fun Activity.showApps() {
         text.addView(label(app.name, 15f).apply { paint.isFakeBoldText = true })
         text.addView(label(tr(app.vi, app.en), 12f))
         row.addView(text, LinearLayout.LayoutParams(0, -2, 1f))
-        val launch = app.pkg?.let { packageManager.getLaunchIntentForPackage(it) }
+        val launch = packageManager.getLaunchIntentForPackage(app.pkg)
         val current = app.pkg == packageName
-        val there = current || launch != null || app.pkg == null
+        val there = current || launch != null
         val side = label(if (there) tr("Mở", "Open") else tr("Tải về", "Get"), 15f, GREEN_DOT).apply {
             paint.isFakeBoldText = true
             setPadding(px(10), px(12), px(4), px(12))
             setOnClickListener {
                 if (current) dialog?.dismiss()
                 else if (launch != null) startActivity(launch)
-                else if (app.pkg == null) startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(app.page)))
                 else download(app)
             }
         }
