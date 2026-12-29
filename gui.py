@@ -125,7 +125,7 @@ def _window():
         button = soft(d, 'Chép số tài khoản', copy, width=220)
         button.pack(pady=8)
 
-    NEWS = '• UI UX trực quan hơn, đồng bộ giao diện VotriValley Apps.'
+    NEWS = '• RemoveAD và DownPic đã có app Android'
     NEWS_ID = capnhat.VERSION  # đổi mỗi lần có tin mới
 
     def show_news():

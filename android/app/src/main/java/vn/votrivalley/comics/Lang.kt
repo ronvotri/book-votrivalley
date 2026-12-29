@@ -40,6 +40,7 @@ object Lang {
         "• Mèo mới cho DownPic và RemoveAD" to "• New cats for DownPic and RemoveAD",
         "• RemoveAD và DownPic có bản web, dùng được trên iPhone" to "• RemoveAD and DownPic now have web versions that work on iPhone",
         "• Bấm “Tải về” là tải luôn file" to "• “Download” now fetches the file directly",
+        "• RemoveAD và DownPic đã có app Android" to "• RemoveAD and DownPic now have Android apps",
         "• UI UX trực quan hơn, đồng bộ giao diện VotriValley Apps." to "• A clearer UI/UX, with a consistent VotriValley Apps look.",
         "• Icon mới" to "• New icon",
         "Chia tập thông minh" to "Smart split", "• Chia tập thông minh: gợi ý số tập mỗi file cho truyện dài" to

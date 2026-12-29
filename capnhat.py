@@ -2,7 +2,7 @@
 import hashlib, json, os, re, subprocess, sys, tempfile, urllib.request, zipfile
 from pathlib import Path
 
-VERSION = '1.5'
+VERSION = '1.6'
 REPO = 'ronvotri/book-votrivalley'  # chung repo với Books
 PREFIX = 'comics-v'  # thẻ phát hành của riêng Comics
 ASSET = 'VotriValleyComics-Windows.zip'
