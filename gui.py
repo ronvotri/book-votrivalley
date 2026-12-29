@@ -125,7 +125,7 @@ def _window():
         button = soft(d, 'Chép số tài khoản', copy, width=220)
         button.pack(pady=8)
 
-    NEWS = '• Bấm “Tải về” là app tự cài cạnh bên, xong bấm “Mở” (bản PC)'
+    NEWS = '• UI UX trực quan hơn, đồng bộ giao diện VotriValley Apps.'
     NEWS_ID = capnhat.VERSION  # đổi mỗi lần có tin mới
 
     def show_news():
