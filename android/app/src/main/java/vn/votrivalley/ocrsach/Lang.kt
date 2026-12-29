@@ -10,6 +10,7 @@ object Lang {
         "• Mèo mới cho DownPic và RemoveAD" to "• New cats for DownPic and RemoveAD",
         "• RemoveAD và DownPic có bản web, dùng được trên iPhone" to "• RemoveAD and DownPic now have web versions that work on iPhone",
         "• Bấm “Tải về” là tải luôn file" to "• “Download” now fetches the file directly",
+        "• Bấm “Tải về” là app tự cài cạnh bên, xong bấm “Mở” (bản PC)" to "• “Download” installs the app next to this one, then tap “Open” (PC)",
         "• Icon mới" to "• New icon",
         "• Ghép sách: chia phần theo tập hoặc đọc liền" to "• Merge: split into parts by volume or read continuously",
         "• Đổi tên tab: Chuyển sách, Ghép sách" to "• Tabs renamed: Convert, Merge",

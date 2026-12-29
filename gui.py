@@ -140,7 +140,7 @@ def _window():
         if data.get('seen') == capnhat.VERSION:
             return
         d = dialog('🆕 Có gì mới', 280)
-        ctk.CTkLabel(d, text='• RemoveAD và DownPic có bản web, dùng được trên iPhone\n• Bấm “Tải về” là tải luôn file', font=font(15), text_color=INK,
+        ctk.CTkLabel(d, text='• Bấm “Tải về” là app tự cài cạnh bên, xong bấm “Mở” (bản PC)', font=font(15), text_color=INK,
                      justify='left').pack(anchor='w', padx=28)
 
         def close():

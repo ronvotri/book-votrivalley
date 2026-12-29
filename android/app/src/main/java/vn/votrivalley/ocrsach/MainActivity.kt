@@ -329,7 +329,7 @@ class MainActivity : Activity() {
         val version = packageManager.getPackageInfo(packageName, 0).versionName ?: return
         if (prefs.getString("seen", "") == version) return
         AlertDialog.Builder(this).setTitle(t("🆕 Có gì mới"))
-            .setMessage("• RemoveAD và DownPic có bản web, dùng được trên iPhone\n• Bấm “Tải về” là tải luôn file".lines().joinToString("\n") { t(it) })
+            .setMessage("• Bấm “Tải về” là app tự cài cạnh bên, xong bấm “Mở” (bản PC)".lines().joinToString("\n") { t(it) })
             .setPositiveButton(t("Đã hiểu"), null)
             .setOnDismissListener { prefs.edit().putString("seen", version).apply() }
             .show()
