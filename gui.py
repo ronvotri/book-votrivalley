@@ -1,4 +1,4 @@
-"""Giao diện của OCR Sách (phong cách Votri Valley)."""
+"""Giao diện của OCR Sách (phong cách VotriValley)."""
 import json, os, queue, sys, threading, traceback, webbrowser
 from datetime import datetime
 from pathlib import Path
@@ -74,7 +74,7 @@ def _window():
         ctk, messagebox, filedialog = ngonngu.widgets(ctk), ngonngu.Boxes(messagebox), ngonngu.Boxes(filedialog)
     ctk.set_appearance_mode('light')
     root = ctk.CTk(fg_color=BG)
-    root.title('Votri Valley Books')
+    root.title('VotriValley Books')
     root.geometry('940x800')
     root.minsize(880, 760)
     icon = ocr_sach.APP / 'icon.ico'
@@ -140,7 +140,7 @@ def _window():
         if data.get('seen') == capnhat.VERSION:
             return
         d = dialog('🆕 Có gì mới', 280)
-        ctk.CTkLabel(d, text='• Thêm giao diện Tiếng Việt / English\n• Ghép sách: chia phần theo tập hoặc đọc liền\n• Đổi tên tab: Chuyển sách, Ghép sách', font=font(15), text_color=INK,
+        ctk.CTkLabel(d, text='• Nút tròn VotriValley Apps\n• Icon mới', font=font(15), text_color=INK,
                      justify='left').pack(anchor='w', padx=28)
 
         def close():
@@ -182,7 +182,7 @@ def _window():
         soft(row, 'Đổi thư mục', choose_out, width=140).pack(side='left', padx=(0, 10))
 
         def clear():
-            if messagebox.askyesno('Votri Valley Books', 'Xóa danh sách lịch sử? (File đã tạo vẫn còn nguyên.)', parent=d):
+            if messagebox.askyesno('VotriValley Books', 'Xóa danh sách lịch sử? (File đã tạo vẫn còn nguyên.)', parent=d):
                 data['history'] = []
                 save_data(data)
 
@@ -201,7 +201,7 @@ def _window():
     def show_discord():
         if lienket.DISCORD:
             return webbrowser.open(lienket.DISCORD)
-        messagebox.showinfo('Votri Valley Books', 'Link Discord sẽ được cập nhật trong bản sau.')
+        messagebox.showinfo('VotriValley Books', 'Link Discord sẽ được cập nhật trong bản sau.')
 
     def show_donate():
         d = dialog('Ủng hộ dự án', 690)
@@ -239,7 +239,7 @@ def _window():
     soft(icons, '🌐 VI' if ngonngu.LANG[0] == 'en' else '🌐 EN', switch, width=64, height=34).pack(side='left', padx=4)
     title = ctk.CTkFrame(card, fg_color='transparent')
     title.grid(row=1, column=0, sticky='ew', padx=36)
-    ctk.CTkLabel(title, text='Votri Valley Books', font=font(32, 'bold'), text_color=INK).pack(side='left')
+    ctk.CTkLabel(title, text='VotriValley Books', font=font(32, 'bold'), text_color=INK).pack(side='left')
     ctk.CTkLabel(title, text='', image=picture('cat', 66)).pack(side='left', padx=10)
 
     pages = {}
@@ -367,12 +367,12 @@ def _window():
                 go.configure(state='normal')
                 if kind == 'error':
                     status.set(t('Có lỗi'))
-                    return messagebox.showerror('Votri Valley Books', got)
+                    return messagebox.showerror('VotriValley Books', got)
                 results, notes = got
                 status.set(t('Xong rồi!'))
                 value(1)
                 outputs_done(results)
-                return messagebox.showinfo('Votri Valley Books', 'Đã lưu:\n' + '\n'.join(p.name for p in results)
+                return messagebox.showinfo('VotriValley Books', 'Đã lưu:\n' + '\n'.join(p.name for p in results)
                                            + ('\n\nLưu ý:\n' + '\n'.join(notes[:15]) if notes else ''))
             root.after(150, poll)
 
@@ -449,7 +449,7 @@ def _window():
     def start():
         more = [k for k, v in extra.items() if v.get()]
         if not src[0] or not (txt.get() or epub.get() or more):
-            return messagebox.showwarning('Votri Valley Books', 'Hãy chọn sách và ít nhất một định dạng.')
+            return messagebox.showwarning('VotriValley Books', 'Hãy chọn sách và ít nhất một định dạng.')
         args = (src[0], out.get(), txt.get(), epub.get())
         cover = new_art.get() or None
         tidy = clean_value()
@@ -565,7 +565,7 @@ def _window():
         formats = [k for k, v in jfmt.items() if v.get()]
         mode = modes[cmode.get()]
         if not files or not formats or (mode == 'book' and len(files) < 2):
-            return messagebox.showwarning('Votri Valley Books',
+            return messagebox.showwarning('VotriValley Books',
                                           'Cần ít nhất 2 file (1 file nếu chỉ thay bìa) và một định dạng.')
         cover = (mode, min(int(cbook.get()), len(files)) - 1 if mode == 'book' else cimage.get())
         args = (list(files), out.get(), name.get(), formats)
@@ -590,10 +590,10 @@ def _window():
         if not new:
             return
         if not capnhat.can_self_update(ocr_sach.APP, new):
-            if messagebox.askyesno('Votri Valley Books', f'Đã có bản mới {new["tag"]}. Mở trang tải về?'):
+            if messagebox.askyesno('VotriValley Books', f'Đã có bản mới {new["tag"]}. Mở trang tải về?'):
                 webbrowser.open(new['page'])
             return
-        if messagebox.askyesno('Votri Valley Books',
+        if messagebox.askyesno('VotriValley Books',
                                f'Đã có bản mới {new["tag"]}. Cập nhật ngay? App sẽ tự khởi động lại.'):
             install(new)
 
@@ -620,10 +620,10 @@ def _window():
                     continue
                 if kind == 'error':
                     d.destroy()
-                    return messagebox.showerror('Votri Valley Books', f'Không cập nhật được: {got}')
+                    return messagebox.showerror('VotriValley Books', f'Không cập nhật được: {got}')
                 if str(scan_area[2].cget('state')) == 'disabled' or str(join_area[2].cget('state')) == 'disabled':
                     d.destroy()
-                    return messagebox.showinfo('Votri Valley Books',
+                    return messagebox.showinfo('VotriValley Books',
                                                'Đang xử lý sách. Hãy mở lại app sau để cập nhật.')
                 capnhat.apply(got, ocr_sach.APP, os.getpid())
                 return root.destroy()

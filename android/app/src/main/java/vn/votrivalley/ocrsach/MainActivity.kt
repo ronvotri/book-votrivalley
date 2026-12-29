@@ -192,7 +192,7 @@ class MainActivity : Activity() {
         }, -2, -2, left = 10)
         card.put(links, top = 10)
         val title = row()
-        title.put(text("Votri Valley Books", 25f, true), -2)
+        title.put(text("VotriValley Books", 25f, true), -2)
         title.put(ImageView(this).apply { setImageResource(R.drawable.cat); adjustViewBounds = true }, -2, 62, left = 10)
         card.put(title, top = 6)
 
@@ -328,7 +328,7 @@ class MainActivity : Activity() {
         val version = packageManager.getPackageInfo(packageName, 0).versionName ?: return
         if (prefs.getString("seen", "") == version) return
         AlertDialog.Builder(this).setTitle(t("🆕 Có gì mới"))
-            .setMessage("• Thêm giao diện Tiếng Việt / English\n• Ghép sách: chia phần theo tập hoặc đọc liền\n• Đổi tên tab: Chuyển sách, Ghép sách".lines().joinToString("\n") { t(it) })
+            .setMessage("• Icon mới".lines().joinToString("\n") { t(it) })
             .setPositiveButton(t("Đã hiểu"), null)
             .setOnDismissListener { prefs.edit().putString("seen", version).apply() }
             .show()

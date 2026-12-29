@@ -1,4 +1,4 @@
-# Votri Valley Books
+# VotriValley Books
 
 **Tải app (Windows, Android):** https://github.com/ronvotri/book-votrivalley/releases/latest — **Bản web:** https://ronvotri.github.io/book-votrivalley/
 
@@ -32,7 +32,7 @@ Mã nguồn ở `android/`. GitHub Actions (tab **Actions**) dựng file APK sau
 Bản Android dọn bố cục đơn giản hơn bản Windows, và không xuất PDF khi ghép.
 
 ## Hình ảnh
-Logo Votri Valley và hình mèo trong `assets/` thuộc về chủ repo.
+Logo VotriValley và hình mèo trong `assets/` thuộc về chủ repo.
 
 ## Bản web
 Mã ở `web/`, đăng tại https://ronvotri.github.io/book-votrivalley/ (nhánh `gh-pages`).

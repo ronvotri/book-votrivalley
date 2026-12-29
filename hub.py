@@ -1,4 +1,4 @@
-"""Nút "Votri Valley Apps": mở app đã có trên máy, hoặc dẫn tới chỗ tải. Cùng một file cho mọi app."""
+"""Nút "VotriValley Apps": mở app đã có trên máy, hoặc dẫn tới chỗ tải. Cùng một file cho mọi app."""
 import json
 import os
 import subprocess
@@ -23,21 +23,23 @@ def picture(name, size):
 
 
 def button(master, command, size=40):
-    """Nút tròn mở bảng Votri Valley Apps."""
+    """Nút tròn mở bảng VotriValley Apps."""
     return ctk.CTkButton(master, text='', image=picture('apps', size // 2 - 2), command=command, width=size,
                          height=size, corner_radius=size // 2, border_spacing=0, fg_color=GREEN,
                          hover_color=GREEN_HOVER)
 
 # id, tên, mô tả (Việt, Anh), file chạy, tên thư mục thường gặp, trang tải (None = chưa phát hành), bản web
 APPS = [
-    ('books', 'Votri Valley Books', 'Sách scan → ebook chữ, ghép sách', 'Scanned books → text ebooks, merge',
+    ('books', 'VotriValley Books', 'Sách scan → ebook chữ, ghép sách', 'Scanned books → text ebooks, merge',
      'Votri Valley Books.exe', ['Votri Valley Books'], RELEASES + '/latest', SITE),
-    ('comics', 'Votri Valley Comics', 'Ảnh, PDF → ebook truyện tranh', 'Images, PDF → comic ebooks',
+    ('comics', 'VotriValley Comics', 'Ảnh, PDF → ebook truyện tranh', 'Images, PDF → comic ebooks',
      'Votri Valley Comics.exe', ['Votri Valley Comics'], RELEASES + '?q=comics&expanded=true', SITE + 'comics/'),
     ('cleaner', 'VotriValley RemoveAD', 'Lọc ảnh quảng cáo trong truyện', 'Remove ad images from comics',
-     'VotriValley RemoveAD.exe', ['comic-ad-cleaner', 'VotriValley RemoveAD'], None, None),
+     'VotriValley RemoveAD.exe', ['comic-ad-cleaner', 'VotriValley RemoveAD'],
+     RELEASES + '?q=removead&expanded=true', None),
     ('downloader', 'VotriValley DownPic', 'Tải ảnh và PDF từ trang web', 'Download images and PDFs from web pages',
-     'VotriValley DownPic.exe', ['tai-anh-web', 'VotriValley DownPic'], None, None),
+     'VotriValley DownPic.exe', ['tai-anh-web', 'VotriValley DownPic'],
+     RELEASES + '?q=downpic&expanded=true', None),
 ]
 
 
@@ -89,11 +91,11 @@ def show(parent, english, current):
     T = lambda vi, en: en if english else vi
     font = lambda size=14, weight='normal': ctk.CTkFont('Segoe UI', size, weight)
     d = ctk.CTkToplevel(parent, fg_color=CARD)
-    d.title('Votri Valley Apps')
+    d.title('VotriValley Apps')
     d.geometry('680x500')
     d.transient(parent)
     d.after(150, d.grab_set)
-    ctk.CTkLabel(d, text='Votri Valley Apps', font=font(22, 'bold'), text_color=INK).pack(anchor='w', padx=22, pady=(16, 6))
+    ctk.CTkLabel(d, text='VotriValley Apps', font=font(22, 'bold'), text_color=INK).pack(anchor='w', padx=22, pady=(16, 6))
     body = ctk.CTkFrame(d, fg_color='transparent')
     body.pack(fill='both', expand=True, padx=14)
 
