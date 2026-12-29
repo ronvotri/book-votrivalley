@@ -10,8 +10,8 @@ android {
         applicationId = "vn.votrivalley.comics"
         minSdk = 29
         targetSdk = 34
-        versionCode = 4
-        versionName = "1.3"
+        versionCode = 5
+        versionName = "1.4"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     val keystore = System.getenv("KEYSTORE_FILE")

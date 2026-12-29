@@ -125,7 +125,7 @@ def _window():
         button = soft(d, 'Chép số tài khoản', copy, width=220)
         button.pack(pady=8)
 
-    NEWS = '• Nút VotriValley Apps ở góc phải trên\n• Mèo mới cho DownPic và RemoveAD'
+    NEWS = '• RemoveAD và DownPic có bản web, dùng được trên iPhone\n• Bấm “Tải về” là tải luôn file'
     NEWS_ID = capnhat.VERSION  # đổi mỗi lần có tin mới
 
     def show_news():
