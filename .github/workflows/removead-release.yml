@@ -1,0 +1,39 @@
+name: Phát hành VotriValley RemoveAD
+on:
+  push:
+    tags: ['removead-v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - name: Cài công cụ
+        run: pip install -r requirements.txt pyinstaller
+      - name: Đóng gói
+        shell: bash
+        run: pyinstaller --noconfirm --onefile --windowed --name "VotriValley RemoveAD" --icon assets/icon.ico --add-data "assets;assets" --collect-all customtkinter gui.py
+      - name: Chạy thử bản đóng gói
+        shell: pwsh
+        run: |
+          $p = Start-Process "dist\VotriValley RemoveAD.exe" -PassThru
+          Start-Sleep 20
+          if ($p.HasExited) { throw "exe tu tat, ma $($p.ExitCode)" }
+          taskkill /t /f /pid $p.Id | Out-Null
+          Copy-Item "dist\VotriValley RemoveAD.exe" "VotriValley-RemoveAD.exe"
+      - name: Đăng bản phát hành
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > notes.md <<'NOTES'
+          Tìm và lọc ảnh quảng cáo, bìa truyện khác lẫn trong bộ truyện tranh.
+
+          **Windows:** tải `VotriValley-RemoveAD.exe` rồi bấm đúp để chạy, không cần cài. Nếu Windows cảnh báo, chọn *More info* → *Run anyway* (app chưa có chữ ký số).
+
+          **Báo lỗi / góp ý:** https://discord.gg/z36Hb9775K
+          NOTES
+          gh release create "$GITHUB_REF_NAME" VotriValley-RemoveAD.exe --title "VotriValley RemoveAD ${GITHUB_REF_NAME#removead-v}" --latest=false --notes-file notes.md
