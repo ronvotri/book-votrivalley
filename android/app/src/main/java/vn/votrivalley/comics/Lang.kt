@@ -36,9 +36,21 @@ object Lang {
             "• First release: turn images, PDF and CBZ into comics",
         "• Ghép nhiều tập, đổi bìa, chia phần theo tập" to "• Merge volumes, change covers, parts by volume",
         "• Giao diện Tiếng Việt / English" to "• Vietnamese / English interface",
+        "Chia tập thông minh" to "Smart split", "• Chia tập thông minh: gợi ý số tập mỗi file cho truyện dài" to
+            "• Smart split: suggests volumes per file for long series",
+        "Chia nhỏ giúp máy đọc sách mở và lật trang nhanh hơn." to "Smaller files open and turn pages faster on e-readers.",
+        "Số tập mỗi file" to "Volumes per file", "Dùng gợi ý" to "Use suggestion", "Đang ước dung lượng..." to "Estimating size...",
+        "Thêm thư mục có nhiều tập để xem gợi ý chia." to "Add a folder with several volumes to see a suggestion.",
     )
 
     private val patterns = listOf<Pair<Regex, (MatchResult) -> String>>(
+        Regex("^Phần (\\d+): tập ([\\d-]+) · khoảng (.+)$") to
+            { m -> "Part ${m.groupValues[1]}: vol ${m.groupValues[2]} · about ${m.groupValues[3]}" },
+        Regex("^Phần (\\d+) \\(tập ([\\d-]+)\\)$") to { m -> "Part ${m.groupValues[1]} (vol ${m.groupValues[2]})" },
+        Regex("^(\\d+) tập, khoảng (.+)\\. Gợi ý: (\\d+) tập mỗi file\\.$") to
+            { m -> "${m.groupValues[1]} volumes, about ${m.groupValues[2]}. Suggested: ${m.groupValues[3]} per file." },
+        Regex("^(\\d+) tập, khoảng (.+)\\. Đủ nhỏ để gộp một file\\.$") to
+            { m -> "${m.groupValues[1]} volumes, about ${m.groupValues[2]}. Small enough for one file." },
         Regex("^(\\d+) trang · (\\d+) tập$") to { m -> "${m.groupValues[1]} pages · ${m.groupValues[2]} volumes" },
         Regex("^Tập (\\d+)$") to { m -> "Volume ${m.groupValues[1]}" },
         Regex("^Đang xử lý (.+)\\. Giữ app đang mở\\.$") to { m -> "Processing ${m.groupValues[1]}. Keep the app open." },

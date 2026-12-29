@@ -5,6 +5,32 @@ import java.io.File
 const val JOINED = 0
 const val TOC = 1
 const val SPLIT = 2
+const val SMART = 3
+
+fun volumesOf(pages: List<Page>) = pages.groupBy { it.volume }.values.toList()
+
+/** Ước dung lượng ra của từng tập: nén thử vài trang rải đều để lấy tỉ lệ, rồi nhân với dung lượng gốc. */
+fun volumeSizes(volumes: List<List<Page>>, o: Options): List<Long> {
+    val pages = volumes.flatten()
+    val picks = if (pages.size > 8) (0 until 8).map { pages[it * (pages.size - 1) / 7] } else pages
+    var before = 0L
+    var after = 0L
+    var count = 0
+    for (page in picks) {
+        try {
+            val got = render(page, o)
+            before += got.size
+            after += got.parts.sumOf { it.data.size.toLong() }
+            count++
+        } catch (e: Exception) {
+        } catch (e: OutOfMemoryError) {
+        }
+    }
+    check(count > 0) { "Không đọc được ảnh nào." }
+    return volumes.map { v ->
+        v.sumOf { if (it.size > 0 && before > 0) (it.size.toDouble() * after / before).toLong() else after / count }
+    }
+}
 
 class Made(val files: List<File>, val skipped: List<String>)
 
@@ -37,14 +63,20 @@ class Engine(private val cache: File) {
             file
         }
 
-    /** mode: JOINED, TOC hoặc SPLIT. */
-    fun convert(pages: List<Page>, title: String, formats: List<String>, o: Options, mode: Int, cover: Page? = null,
+    /** mode: JOINED, TOC, SPLIT hoặc SMART (mỗi file `each` tập). */
+    fun convert(pages: List<Page>, title: String, formats: List<String>, o: Options, mode: Int, cover: Page? = null, each: Int = 1,
                 progress: (Int, Int) -> Unit): Made {
         check(pages.isNotEmpty()) { "Thêm ảnh trước đã." }
         reset(out)
         val files = mutableListOf<File>()
         val skipped = mutableListOf<String>()
-        val groups = pages.groupBy { if (mode == SPLIT) it.volume else "" }
+        var groups = pages.groupBy { if (mode == SPLIT) it.volume else "" }.toList()
+        if (mode == SMART) {
+            val parts = bundle(volumesOf(pages), each)
+            if (parts.size > 1) groups = parts.mapIndexed { k, (range, list) ->
+                t("Phần ${k + 1} (tập ${span(range.first, range.second)})") to list
+            }
+        }
         var index = 0
         for ((volume, list) in groups) {
             reset(temp)
@@ -57,7 +89,7 @@ class Engine(private val cache: File) {
                 if (!isCover) index++
                 try {
                     val got = render(page, o, isCover)
-                    if (!isCover && mode == TOC && page.volume != last) {
+                    if (!isCover && (mode == TOC || mode == SMART) && page.volume != last) {
                         marks.add((if (marks.isEmpty()) 0 else done.size) to page.volume)
                         last = page.volume
                     }

@@ -223,3 +223,18 @@ fun writePdf(out: OutputStream, pages: List<Done>, title: String, rtl: Boolean, 
     line("trailer\n<< /Size $total /Root 1 0 R /Info 3 0 R >>\nstartxref\n$start\n%%EOF\n")
     stream.flush()
 }
+
+// ---------- Chia tập thông minh ----------
+const val TARGET = 700L * 1024 * 1024  // mỗi file cỡ này thì máy đọc sách còn mở nhanh
+
+fun suggestEach(sizes: List<Long>): Int =
+    maxOf(1L, TARGET / maxOf(1L, sizes.sum() / maxOf(1, sizes.size))).toInt()
+
+fun span(a: Int, b: Int) = if (b > a) "$a-$b" else "$a"
+
+/** Gộp mỗi `each` tập thành một phần: (từ tập, đến tập) đếm từ 1, kèm các trang. */
+fun <T> bundle(volumes: List<List<T>>, each: Int): List<Pair<Pair<Int, Int>, List<T>>> =
+    volumes.chunked(maxOf(1, each)).mapIndexed { k, part ->
+        val from = k * maxOf(1, each) + 1
+        (from to from + part.size - 1) to part.flatten()
+    }

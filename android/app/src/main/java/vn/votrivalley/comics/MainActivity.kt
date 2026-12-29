@@ -23,6 +23,9 @@ import android.os.Environment
 import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.provider.OpenableColumns
+import android.text.Editable
+import android.text.InputType
+import android.text.TextWatcher
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
@@ -56,7 +59,7 @@ private const val DONATE_TEXT = "Mọi dự án mình làm vẫn sẽ miễn ph�
 private const val REPO = "ronvotri/book-votrivalley"  // chung repo với Books
 private const val PREFIX = "comics-v"  // thẻ phát hành của riêng Comics
 private const val INSTALL = "vn.votrivalley.comics.INSTALL"
-private const val NEWS = "• Bản đầu tiên: chuyển ảnh, PDF, CBZ thành truyện\n• Ghép nhiều tập, đổi bìa, chia phần theo tập\n• Giao diện Tiếng Việt / English"
+private const val NEWS = "• Chia tập thông minh: gợi ý số tập mỗi file cho truyện dài"
 private val BG = Color.parseColor("#F5E8DA")
 private val CARD = Color.parseColor("#FDF6EC")
 private val FIELD = Color.parseColor("#E9EBD5")
@@ -90,6 +93,13 @@ class MainActivity : Activity() {
     private lateinit var coverPick: TextView
     private lateinit var artName: TextView
     private lateinit var preview: LinearLayout
+    private lateinit var smartBox: LinearLayout
+    private lateinit var tip: TextView
+    private lateinit var eachBox: EditText
+    private lateinit var plan: TextView
+    private var sizes = listOf<Long>()
+    private var best = 1
+    @Volatile private var round = 0
     private val boxes = mutableMapOf<String, CheckBox>()
     private val tabs = mutableListOf<TextView>()
     private val pages = mutableListOf<Page>()
@@ -223,9 +233,16 @@ class MainActivity : Activity() {
         count = text("Chưa có trang nào", 14f, color = GREEN)
         makePage.put(count, top = 6)
         makePage.put(text("Chia phần", 19f, true), top = 12)
-        mode = spinner(listOf("Đọc liền từ đầu đến cuối", "Chia phần theo tập (mục lục)", "Mỗi tập một file riêng"))
+        mode = spinner(listOf("Đọc liền từ đầu đến cuối", "Chia phần theo tập (mục lục)", "Mỗi tập một file riêng",
+            "Chia tập thông minh"))
         mode.setSelection(prefs.getInt("mode", TOC))
         makePage.put(mode, top = 6)
+        smartBox = smartPanel()
+        makePage.put(smartBox, top = 6)
+        mode.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) = recount()
+            override fun onNothingSelected(parent: AdapterView<*>?) {}
+        }
         makePage.put(text("Tên truyện", 19f, true), top = 12)
         nameBox = input()
         makePage.put(nameBox, top = 6)
@@ -233,6 +250,7 @@ class MainActivity : Activity() {
         preset = spinner(listOf("Giữ nét (nên dùng)", "Thu nhỏ cho nhẹ"))
         preset.setSelection(prefs.getInt("preset", 0))
         makePage.put(preset, top = 6)
+        preset.onItemSelectedListener = mode.onItemSelectedListener
         makePage.put(button("Xem thử", R.drawable.picture) { showPreview() }, top = 6)
         preview = row()
         makePage.put(preview, top = 8)
@@ -241,6 +259,7 @@ class MainActivity : Activity() {
         option(makePage, "Tách trang đôi", "split")
         option(makePage, "Đọc phải → trái (manga)", "rtl")
         option(makePage, "Cắt trang dài (webtoon)", "webtoon")
+        for (key in listOf("gray", "crop", "split", "webtoon")) boxes.getValue(key).setOnClickListener { recount() }
         makePage.put(text("Bìa", 19f, true), top = 12)
         makePage.put(button("Chọn ảnh bìa", R.drawable.picture) { pick(PICK_COVER) }, top = 6)
         artName = text("Bìa: trang đầu", 14f)
@@ -328,6 +347,81 @@ class MainActivity : Activity() {
         })
         showNews()
         checkUpdate()
+    }
+
+    private fun smartPanel() = column().apply {
+        background = shape(SOFT, 14, LINE)
+        setPadding(dp(14), dp(12), dp(14), dp(12))
+        visibility = View.GONE
+        tip = text("", 14f, true, GREEN)
+        put(tip)
+        put(text("Chia nhỏ giúp máy đọc sách mở và lật trang nhanh hơn.", 13f), top = 4)
+        put(text("Số tập mỗi file", 14f), top = 8)
+        eachBox = input().apply {
+            inputType = InputType.TYPE_CLASS_NUMBER
+            gravity = Gravity.CENTER
+            addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+                override fun afterTextChanged(s: Editable?) = showPlan()
+            })
+        }
+        val controls = row()
+        controls.put(button("−", 0) { eachBox.setText("${maxOf(1, perFile() - 1)}") }, 48)
+        controls.put(eachBox, 64, left = 8)
+        controls.put(button("+", 0) { eachBox.setText("${minOf(perFile() + 1, maxOf(1, sizes.size))}") }, 48, left = 8)
+        controls.put(button("Dùng gợi ý", 0) { eachBox.setText("$best") }, 0, -2, 1f, left = 8)
+        put(controls, top = 4)
+        plan = text("", 14f)
+        put(plan, top = 8)
+    }
+
+    private fun perFile() =
+        (eachBox.text.toString().toIntOrNull()?.takeIf { it > 0 } ?: best).coerceAtMost(maxOf(1, sizes.size))
+
+    private fun showPlan() {
+        var from = 1
+        plan.text = if (sizes.size < 2) "" else sizes.chunked(perFile()).mapIndexed { k, part ->
+            val to = from + part.size - 1
+            val line = t("Phần ${k + 1}: tập ${span(from, to)} · khoảng ${human(part.sum())}")
+            from = to + 1
+            line
+        }.joinToString("\n")
+    }
+
+    /** Gợi ý chia tập: ước lại dung lượng khi danh sách trang hoặc chất lượng đổi. */
+    private fun recount() {
+        val mine = ++round
+        val smart = mode.selectedItemPosition == SMART
+        smartBox.visibility = if (smart) View.VISIBLE else View.GONE
+        if (!smart) return
+        sizes = emptyList()
+        showPlan()
+        val volumes = volumesOf(pages.toList())
+        if (volumes.size < 2) {
+            tip.text = t("Thêm thư mục có nhiều tập để xem gợi ý chia.")
+            return
+        }
+        tip.text = t("Đang ước dung lượng...")
+        val o = options()
+        thread {
+            if (mine != round) return@thread
+            val found = try {
+                volumeSizes(volumes, o)
+            } catch (e: Throwable) {
+                runOnUiThread { if (mine == round) tip.text = t("Lỗi: ${e.message}") }
+                return@thread
+            }
+            runOnUiThread {
+                if (mine != round) return@runOnUiThread
+                sizes = found
+                best = suggestEach(found)
+                val total = human(found.sum())
+                tip.text = t(if (best < found.size) "${found.size} tập, khoảng $total. Gợi ý: $best tập mỗi file."
+                    else "${found.size} tập, khoảng $total. Đủ nhỏ để gộp một file.")
+                eachBox.setText("${minOf(best, found.size)}")
+            }
+        }
     }
 
     private fun field(value: String) = text(value, 15f).apply {
@@ -466,6 +560,7 @@ class MainActivity : Activity() {
             nameBox.setText(suggested)
         }
         preview.removeAllViews()
+        recount()
     }
 
     private fun showBooks() {
@@ -704,8 +799,9 @@ class MainActivity : Activity() {
             val o = options()
             val how = mode.selectedItemPosition
             val picture = art
+            val each = if (how == SMART) perFile() else 1
             prefs.edit().putInt("mode", how).putInt("preset", preset.selectedItemPosition).apply()
-            job = { Engine(cacheDir).convert(list, name, formats, o, how, picture, progress("Đang xử lý")) }
+            job = { Engine(cacheDir).convert(list, name, formats, o, how, picture, each, progress("Đang xử lý")) }
         }
         bar.progress = 0
         percent.text = "0%"

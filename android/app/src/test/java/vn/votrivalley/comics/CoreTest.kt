@@ -33,6 +33,13 @@ class CoreTest {
         assertEquals(listOf("Chap 2/10.jpg", "Chap 10/1.jpg"), listOf("Chap 10/1.jpg", "Chap 2/10.jpg").sortedWith(byPath))
     }
 
+    @Test fun splitsVolumesIntoParts() {
+        assertEquals(11, suggestEach(List(67) { 63L * 1024 * 1024 }))
+        val parts = bundle(listOf(listOf(1), listOf(2), listOf(3, 4), listOf(5), listOf(6)), 2)
+        assertEquals(listOf("1-2", "3-4", "5"), parts.map { span(it.first.first, it.first.second) })
+        assertEquals(listOf(listOf(1, 2), listOf(3, 4, 5), listOf(6)), parts.map { it.second })
+    }
+
     @Test fun readsJpegSize() {
         val info = jpegInfo(jpeg)!!
         assertEquals(listOf(300, 400, 3), listOf(info.width, info.height, info.channels))

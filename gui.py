@@ -125,7 +125,7 @@ def _window():
         button.pack(pady=8)
 
     NEWS = '• Chia tập thông minh: gợi ý số tập mỗi file cho truyện dài\n• Xuất AZW3: app tự cài Calibre giúp bạn'
-    NEWS_ID = f'{capnhat.VERSION}-chia-tap'  # đổi mỗi lần có tin mới
+    NEWS_ID = capnhat.VERSION  # đổi mỗi lần có tin mới
 
     def show_news():
         # hiện một lần sau mỗi bản cập nhật
