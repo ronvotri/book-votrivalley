@@ -32,6 +32,18 @@ REASONS = {'Khác kích thước': 'Different size', 'Lệch tỉ lệ': 'Differ
            'Có trong tập mẫu': 'In reference volume', 'Trùng lặp nhưng đúng chuẩn': 'Repeated but normal size'}
 
 
+# lỗi quét của app.py viết bằng tiếng Việt
+ERRORS = {'Thư mục không tồn tại': 'Folder not found',
+          'Không tìm thấy thư mục tập con nào bên trong thư mục này.': 'There are no volume folders inside this folder.',
+          'Không tìm thấy file ảnh nào trong các thư mục tập con.': 'There are no images in the volume folders.'}
+
+
+def english(text):
+    for vi, en in ERRORS.items():
+        text = text.replace(vi, en)
+    return text
+
+
 def T(vi, en):
     return en if LANG[0] == 'en' else vi
 
@@ -152,6 +164,7 @@ class App(ctk.CTk):
         head = ctk.CTkFrame(card, fg_color='transparent')
         head.pack(fill='x', padx=20)
         self.label(head, '', image=picture('logo', 50)).pack(side='left')
+        hub.button(head, lambda: hub.show(self, LANG[0] == 'en', 'cleaner'), 36).pack(side='right', padx=(8, 0), anchor='n')
         self.soft(head, '💜 Donate', self.donate, 100).pack(side='right', padx=4, anchor='n')
         self.soft(head, 'Discord', lambda: webbrowser.open(lienket.DISCORD), 90).pack(side='right', padx=4, anchor='n')
         self.soft(head, '🌐 VI' if LANG[0] == 'en' else '🌐 EN', self.switch, 70).pack(side='right', padx=4, anchor='n')
@@ -159,7 +172,6 @@ class App(ctk.CTk):
         title.pack(fill='x', padx=20)
         self.label(title, NAME, 30, 'bold').pack(side='left')
         self.label(title, '', image=picture('cat', 84)).pack(side='left', padx=12)
-        hub.button(title, lambda: hub.show(self, LANG[0] == 'en', 'cleaner'), 46).pack(side='right')
 
         row = ctk.CTkFrame(card, fg_color='transparent')
         row.pack(fill='x', padx=20, pady=(8, 0))
@@ -279,7 +291,7 @@ class App(ctk.CTk):
             self.busy = False
             self.scan_button.configure(state='normal')
             if error:
-                self.status.configure(text=f'{T("Lỗi", "Error")}: {error}')
+                self.status.configure(text=f'{T("Lỗi", "Error")}: {english(str(error)) if LANG[0] == "en" else error}')
             else:
                 done(result)
             self.update_summary()
