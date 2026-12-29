@@ -6,6 +6,8 @@ object Lang {
 
     private val en = mapOf(
         "• Thêm giao diện Tiếng Việt / English" to "• New Vietnamese / English interface",
+        "• Nút VotriValley Apps ở góc phải trên" to "• VotriValley Apps button in the top right corner",
+        "• Mèo mới cho DownPic và RemoveAD" to "• New cats for DownPic and RemoveAD",
         "• Icon mới" to "• New icon",
         "• Ghép sách: chia phần theo tập hoặc đọc liền" to "• Merge: split into parts by volume or read continuously",
         "• Đổi tên tab: Chuyển sách, Ghép sách" to "• Tabs renamed: Convert, Merge",

@@ -140,7 +140,7 @@ def _window():
         if data.get('seen') == capnhat.VERSION:
             return
         d = dialog('🆕 Có gì mới', 280)
-        ctk.CTkLabel(d, text='• Nút tròn VotriValley Apps\n• Icon mới', font=font(15), text_color=INK,
+        ctk.CTkLabel(d, text='• Nút VotriValley Apps ở góc phải trên\n• Mèo mới cho DownPic và RemoveAD', font=font(15), text_color=INK,
                      justify='left').pack(anchor='w', padx=28)
 
         def close():

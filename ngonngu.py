@@ -6,7 +6,7 @@ LANG = ['vi']
 EN = {
     # chung
     '• Thêm giao diện Tiếng Việt / English': '• New Vietnamese / English interface',
-    '• Nút tròn VotriValley Apps': '• Round VotriValley Apps button', '• Icon mới': '• New icon', '• Ghép sách: chia phần theo tập hoặc đọc liền': '• Merge: split into parts by volume or read continuously',
+    '• Nút VotriValley Apps ở góc phải trên': '• VotriValley Apps button in the top right corner', '• Mèo mới cho DownPic và RemoveAD': '• New cats for DownPic and RemoveAD', '• Nút tròn VotriValley Apps': '• Round VotriValley Apps button', '• Icon mới': '• New icon', '• Ghép sách: chia phần theo tập hoặc đọc liền': '• Merge: split into parts by volume or read continuously',
     '• Đổi tên tab: Chuyển sách, Ghép sách': '• Tabs renamed: Convert, Merge',
     'Sẵn sàng': 'Ready', 'Đang chuẩn bị...': 'Preparing...', 'Xong rồi!': 'All done!', 'Có lỗi': 'Error',
     'Nơi lưu kết quả': 'Save to', 'Định dạng đầu ra': 'Output format', 'Mở thư mục kết quả': 'Open result folder',
