@@ -1,4 +1,4 @@
-"""Votri Valley Comics: ghép ảnh thành ebook truyện tranh."""
+"""VotriValley Comics: ghép ảnh thành ebook truyện tranh."""
 import sys
 
 if __name__ == '__main__':

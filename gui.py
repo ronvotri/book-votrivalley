@@ -1,4 +1,4 @@
-"""Giao diện Votri Valley Comics (cùng phong cách Votri Valley Books)."""
+"""Giao diện VotriValley Comics (cùng phong cách VotriValley Books)."""
 import json, os, queue, sys, threading, traceback, webbrowser
 from pathlib import Path
 from tkinter import filedialog, messagebox
@@ -10,7 +10,7 @@ from ngonngu import t
 
 BG, CARD, FIELD, LINE = '#F5E8DA', '#FDF6EC', '#E9EBD5', '#EADCCB'
 GREEN, GREEN_HOVER, INK, SOFT = '#2F7A45', '#256338', '#3B2A24', '#F9F0E3'
-NAME = 'Votri Valley Comics'
+NAME = 'VotriValley Comics'
 ASSETS = Path(getattr(sys, '_MEIPASS', Path(__file__).parent)) / 'assets'
 DATA = Path(os.environ.get('APPDATA', Path.home())) / 'VotriComics' / 'data.json'
 
@@ -125,7 +125,7 @@ def _window():
         button = soft(d, 'Chép số tài khoản', copy, width=220)
         button.pack(pady=8)
 
-    NEWS = '• Chia tập thông minh: gợi ý số tập mỗi file cho truyện dài\n• Xuất AZW3: app tự cài Calibre giúp bạn'
+    NEWS = '• Nút tròn VotriValley Apps\n• Icon mới'
     NEWS_ID = capnhat.VERSION  # đổi mỗi lần có tin mới
 
     def show_news():

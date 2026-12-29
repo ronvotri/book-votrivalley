@@ -59,7 +59,7 @@ private const val DONATE_TEXT = "Mọi dự án mình làm vẫn sẽ miễn ph�
 private const val REPO = "ronvotri/book-votrivalley"  // chung repo với Books
 private const val PREFIX = "comics-v"  // thẻ phát hành của riêng Comics
 private const val INSTALL = "vn.votrivalley.comics.INSTALL"
-private const val NEWS = "• Chia tập thông minh: gợi ý số tập mỗi file cho truyện dài"
+private const val NEWS = "• Icon mới"
 private val BG = Color.parseColor("#F5E8DA")
 private val CARD = Color.parseColor("#FDF6EC")
 private val FIELD = Color.parseColor("#E9EBD5")
@@ -206,7 +206,7 @@ class MainActivity : Activity() {
         }, -2, -2, left = 10)
         card.put(links, top = 10)
         val heading = row()
-        heading.put(text("Votri Valley Comics", 24f, true), -2)
+        heading.put(text("VotriValley Comics", 24f, true), -2)
         heading.put(ImageView(this).apply { setImageResource(R.drawable.cat); adjustViewBounds = true }, -2, 56, left = 8)
         card.put(heading, top = 6)
 

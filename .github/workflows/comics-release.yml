@@ -86,4 +86,4 @@ jobs:
 
           Dấu vân tay khóa ký APK (SHA-256): `34ac17d16936da0b1520d2a6fdce5e3d5340467585f10fb54743f2e2708dfd50`
           NOTES
-          gh release create "$GITHUB_REF_NAME" VotriValleyComics-Windows.zip VotriValleyComics-Android.apk --repo "$GITHUB_REPOSITORY" --title "Votri Valley Comics ${GITHUB_REF_NAME#comics-}" --latest=false --notes-file notes.md
+          gh release create "$GITHUB_REF_NAME" VotriValleyComics-Windows.zip VotriValleyComics-Android.apk --repo "$GITHUB_REPOSITORY" --title "VotriValley Comics ${GITHUB_REF_NAME#comics-}" --latest=false --notes-file notes.md

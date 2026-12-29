@@ -36,6 +36,7 @@ object Lang {
             "• First release: turn images, PDF and CBZ into comics",
         "• Ghép nhiều tập, đổi bìa, chia phần theo tập" to "• Merge volumes, change covers, parts by volume",
         "• Giao diện Tiếng Việt / English" to "• Vietnamese / English interface",
+        "• Icon mới" to "• New icon",
         "Chia tập thông minh" to "Smart split", "• Chia tập thông minh: gợi ý số tập mỗi file cho truyện dài" to
             "• Smart split: suggests volumes per file for long series",
         "Chia nhỏ giúp máy đọc sách mở và lật trang nhanh hơn." to "Smaller files open and turn pages faster on e-readers.",

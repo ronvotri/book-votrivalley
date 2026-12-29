@@ -4,6 +4,7 @@ import re
 LANG = ['vi']
 
 EN = {
+    '• Nút tròn VotriValley Apps': '• Round VotriValley Apps button', '• Icon mới': '• New icon',
     '• Chia tập thông minh: gợi ý số tập mỗi file cho truyện dài': '• Smart split: suggests volumes per file for long series',
     '• Xuất AZW3: app tự cài Calibre giúp bạn': '• AZW3 export: the app installs Calibre for you',
     '• Bản đầu tiên: chuyển ảnh, PDF, CBZ thành truyện': '• First release: turn images, PDF and CBZ into comics',

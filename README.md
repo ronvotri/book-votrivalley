@@ -1,8 +1,8 @@
-# Votri Valley Comics
+# VotriValley Comics
 
 Ghép ảnh, PDF, CBZ, EPUB thành ebook truyện tranh. Truyện được xử lý ngay trên máy bạn, không tải lên đâu.
 
-- **Windows, Android:** tải ở mục [Releases](https://github.com/ronvotri/book-votrivalley/releases), bản có tên **Votri Valley Comics**.
+- **Windows, Android:** tải ở mục [Releases](https://github.com/ronvotri/book-votrivalley/releases), bản có tên **VotriValley Comics**.
 - **Web:** https://ronvotri.github.io/book-votrivalley/comics/
 - **Góp ý, báo lỗi:** https://discord.gg/z36Hb9775K
 
