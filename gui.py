@@ -5,7 +5,7 @@ from tkinter import filedialog, messagebox
 import tkinter as tk
 import customtkinter as ctk
 from PIL import Image
-import capnhat, lienket, ngonngu, truyen
+import capnhat, hub, lienket, ngonngu, truyen
 from ngonngu import t
 
 BG, CARD, FIELD, LINE = '#F5E8DA', '#FDF6EC', '#E9EBD5', '#EADCCB'
@@ -21,6 +21,7 @@ def picture(name, height):
 
 
 def run():
+    hub.register('comics')
     while _window():
         pass
 
@@ -193,6 +194,7 @@ def _window():
     head.grid(row=0, column=0, sticky='ew', padx=24, pady=(4, 0))
     ctk.CTkLabel(head, text='', image=picture('logo', 50)).pack(side='left')
     soft(head, '💜 Donate', show_donate, width=100).pack(side='right', padx=4, anchor='n')
+    soft(head, '🧩 Apps', lambda: hub.show(root, ngonngu.LANG[0] == 'en', 'comics'), width=80).pack(side='right', padx=4, anchor='n')
     soft(head, 'Discord', lambda: webbrowser.open(lienket.DISCORD), width=90).pack(side='right', padx=4, anchor='n')
     def switch():
         if go.cget('state') == 'disabled':  # đang xử lý thì không mở lại
