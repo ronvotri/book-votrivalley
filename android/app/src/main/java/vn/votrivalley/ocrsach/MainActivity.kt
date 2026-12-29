@@ -329,7 +329,7 @@ class MainActivity : Activity() {
         val version = packageManager.getPackageInfo(packageName, 0).versionName ?: return
         if (prefs.getString("seen", "") == version) return
         AlertDialog.Builder(this).setTitle(t("🆕 Có gì mới"))
-            .setMessage("• UI UX trực quan hơn, đồng bộ giao diện VotriValley Apps.".lines().joinToString("\n") { t(it) })
+            .setMessage("• RemoveAD và DownPic đã có app Android".lines().joinToString("\n") { t(it) })
             .setPositiveButton(t("Đã hiểu"), null)
             .setOnDismissListener { prefs.edit().putString("seen", version).apply() }
             .show()
