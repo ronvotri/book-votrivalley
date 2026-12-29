@@ -125,7 +125,7 @@ def _window():
         button = soft(d, 'Chép số tài khoản', copy, width=220)
         button.pack(pady=8)
 
-    NEWS = '• RemoveAD và DownPic có bản web, dùng được trên iPhone\n• Bấm “Tải về” là tải luôn file'
+    NEWS = '• Bấm “Tải về” là app tự cài cạnh bên, xong bấm “Mở” (bản PC)'
     NEWS_ID = capnhat.VERSION  # đổi mỗi lần có tin mới
 
     def show_news():

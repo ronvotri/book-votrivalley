@@ -4,7 +4,7 @@ import re
 LANG = ['vi']
 
 EN = {
-    '• Nút VotriValley Apps ở góc phải trên': '• VotriValley Apps button in the top right corner', '• Mèo mới cho DownPic và RemoveAD': '• New cats for DownPic and RemoveAD', '• RemoveAD và DownPic có bản web, dùng được trên iPhone': '• RemoveAD and DownPic now have web versions that work on iPhone', '• Bấm “Tải về” là tải luôn file': '• “Download” now fetches the file directly', '• Nút tròn VotriValley Apps': '• Round VotriValley Apps button', '• Icon mới': '• New icon',
+    '• Nút VotriValley Apps ở góc phải trên': '• VotriValley Apps button in the top right corner', '• Mèo mới cho DownPic và RemoveAD': '• New cats for DownPic and RemoveAD', '• RemoveAD và DownPic có bản web, dùng được trên iPhone': '• RemoveAD and DownPic now have web versions that work on iPhone', '• Bấm “Tải về” là tải luôn file': '• “Download” now fetches the file directly', '• Bấm “Tải về” là app tự cài cạnh bên, xong bấm “Mở” (bản PC)': '• “Download” installs the app next to this one, then tap “Open” (PC)', '• Nút tròn VotriValley Apps': '• Round VotriValley Apps button', '• Icon mới': '• New icon',
     '• Chia tập thông minh: gợi ý số tập mỗi file cho truyện dài': '• Smart split: suggests volumes per file for long series',
     '• Xuất AZW3: app tự cài Calibre giúp bạn': '• AZW3 export: the app installs Calibre for you',
     '• Bản đầu tiên: chuyển ảnh, PDF, CBZ thành truyện': '• First release: turn images, PDF and CBZ into comics',
