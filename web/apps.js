@@ -33,4 +33,22 @@
   open.onclick = () => dialog.showModal();
   document.querySelector('header .links').append(open);
   document.body.append(dialog);
+
+  // Đổi link "Tải về" thành file tải thẳng của bản mới nhất; không hỏi được GitHub thì giữ trang phát hành
+  const files = { removead: 'VotriValley-RemoveAD.exe', downpic: 'VotriValley-DownPic.exe' };
+  fetch('https://api.github.com/repos/ronvotri/book-votrivalley/releases?per_page=100')
+    .then(r => (r.ok ? r.json() : []))
+    .then(releases => {
+      for (const [id, file] of Object.entries(files)) {
+        const newest = releases.filter(d => d.tag_name.startsWith(`${id}-v`) && !d.draft)
+          .sort((a, b) => b.tag_name.localeCompare(a.tag_name, 'en', { numeric: true }))[0];
+        const asset = newest && newest.assets.find(a => a.name === file);
+        const link = dialog.querySelector(`a.open[href="${PC + id}"]`);
+        if (asset && link) {
+          link.href = asset.browser_download_url;
+          link.removeAttribute('target');
+        }
+      }
+    })
+    .catch(() => {});
 })();
