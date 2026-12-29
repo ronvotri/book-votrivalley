@@ -5,7 +5,6 @@ import subprocess
 import sys
 import webbrowser
 from pathlib import Path
-from tkinter import filedialog
 
 import customtkinter as ctk
 from PIL import Image
@@ -117,24 +116,10 @@ def show(parent, english, current):
             ctk.CTkLabel(text, text=T(vi, en), font=font(12), text_color=INK).pack(anchor='w')
             path = find(app_id, exe, folders)
             if app_id == current:
-                ctk.CTkLabel(row, text=T('Đang dùng', 'This app'), font=font(), text_color=GREEN, width=92).pack(side='right', padx=12)
-                continue
-            if path:
+                action(row, T('Mở', 'Open'), d.destroy, True).pack(side='right', padx=12)
+            elif path:
                 action(row, T('Mở', 'Open'), lambda p=path: (d.destroy(), launch(p)), True).pack(side='right', padx=12)
             else:
-                if page:
-                    action(row, T('Tải về', 'Download'), lambda u=page: webbrowser.open(u), True).pack(side='right', padx=12)
-                else:
-                    ctk.CTkLabel(row, text=T('Sắp phát hành', 'Coming soon'), font=font(12), text_color=INK,
-                                 width=92).pack(side='right', padx=12)
-                action(row, T('Tìm file...', 'Locate...'), lambda i=app_id, e=exe: locate(i, e)).pack(side='right')
-            if web:
-                action(row, 'Web', lambda u=web: webbrowser.open(u)).pack(side='right', padx=4)
-
-    def locate(app_id, exe):
-        got = filedialog.askopenfilename(parent=d, title=exe, filetypes=[(exe, '*.exe')])
-        if got:
-            remember(app_id, Path(got))
-            draw()
+                action(row, T('Tải về', 'Download'), lambda u=page: webbrowser.open(u), True).pack(side='right', padx=12)
 
     draw()

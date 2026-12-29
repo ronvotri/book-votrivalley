@@ -3,6 +3,7 @@ import ctypes
 import json
 import os
 import queue
+import re
 import sys
 import threading
 import webbrowser
@@ -24,6 +25,36 @@ VERSION = '1.0'
 ASSETS = Path(getattr(sys, '_MEIPASS', Path(__file__).parent)) / 'assets'
 DATA = Path(os.environ.get('APPDATA', Path.home())) / 'VotriDownloader' / 'data.json'
 LANG = ['vi']
+
+
+# Nhật ký và lỗi của phần tải viết bằng tiếng Việt, đổi sang tiếng Anh khi giao diện là English
+ENGLISH = [
+    ('Đang mở trình duyệt chạy ngầm…', 'Starting a background browser…'),
+    (r'Tìm thấy (\d+) ảnh, (\d+) file PDF nhúng\.', r'Found \1 images, \2 embedded PDFs.'),
+    (r'Ảnh: lưu (\d+), bỏ qua (\d+) ảnh nhỏ, lỗi (\d+)\.', r'Images: saved \1, skipped \2 small ones, \3 errors.'),
+    ('Đã lưu vào ', 'Saved to '),
+    ('Không tải được ', 'Could not download '),
+    (r'Đang tải PDF “(.*)” \((\d+) MB\)…', r'Downloading PDF “\1” (\2 MB)…'),
+    ('Đang tách PDF thành ảnh…', 'Splitting the PDF into images…'),
+    (r'PDF: lưu (\d+) trang ảnh\.', r'PDF: saved \1 pages.'),
+    ('LỖI PDF:', 'PDF ERROR:'),
+    ('LỖI:', 'ERROR:'),
+    ('Không tìm thấy Chrome, Edge hoặc Brave trên máy.', 'Chrome, Edge or Brave was not found.'),
+    ('Không khởi động được trình duyệt chạy ngầm.', 'The background browser did not start.'),
+    (r'Trình duyệt không phản hồi \((.*)\)\.', r'The browser stopped responding (\1).'),
+    ('Lỗi JavaScript khi đọc trang.', 'Script error while reading the page.'),
+    ('Không mở được trang: ', 'Could not open the page: '),
+    (r'Google Drive không cho tải file này \(chủ file chặn tải, hoặc đã quá lượt tải trong ngày\)\.',
+     'Google Drive blocks this download (owner setting or daily limit).'),
+    ('Kết nối đứt giữa chừng, file PDF chưa đủ.', 'Connection lost, the PDF is incomplete.'),
+    ('File nhúng không phải PDF.', 'The embedded file is not a PDF.'),
+]
+
+
+def english(text):
+    for vi, en in ENGLISH:
+        text = re.sub(vi if '(\\' in vi or '\\.' in vi else re.escape(vi), en, text)
+    return text
 
 
 def T(vi, en):
@@ -81,6 +112,7 @@ class App(ctk.CTk):
         head = ctk.CTkFrame(card, fg_color='transparent')
         head.grid(row=0, pady=(12, 0), **pad)
         self.label(head, '', image=picture('logo', 50)).pack(side='left')
+        hub.button(head, lambda: hub.show(self, LANG[0] == 'en', 'downloader'), 36).pack(side='right', padx=(8, 0), anchor='n')
         self.soft(head, '💜 Donate', self.donate, 100).pack(side='right', padx=4, anchor='n')
         self.soft(head, 'Discord', lambda: webbrowser.open(lienket.DISCORD), 90).pack(side='right', padx=4, anchor='n')
         self.soft(head, '🌐 VI' if LANG[0] == 'en' else '🌐 EN', self.switch, 70).pack(side='right', padx=4, anchor='n')
@@ -88,7 +120,6 @@ class App(ctk.CTk):
         title.grid(row=1, **pad)
         self.label(title, NAME, 30, 'bold').pack(side='left')
         self.label(title, '', image=picture('cat', 76)).pack(side='left', padx=12)
-        hub.button(title, lambda: hub.show(self, LANG[0] == 'en', 'downloader'), 46).pack(side='right')
 
         self.label(card, T('Địa chỉ trang web (mỗi dòng một địa chỉ)', 'Web page addresses (one per line)'), 16,
                    'bold', anchor='w').grid(row=2, pady=(8, 4), **pad)
@@ -236,7 +267,7 @@ class App(ctk.CTk):
         while not self.events.empty():
             kind, value = self.events.get()
             if kind == 'log':
-                self.log(value)
+                self.log(english(value) if LANG[0] == 'en' else value)
             elif kind == 'bar':
                 level = value
             else:
