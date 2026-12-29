@@ -310,8 +310,9 @@ def _window():
     single = form(card)
     cover, auto, roots = [None], [''], []
     JOINED, TOC, SPLIT = 'Đọc liền từ đầu đến cuối', 'Chia phần theo tập (mục lục)', 'Mỗi tập một file riêng'
+    SMART = 'Chia tập thông minh'
     saved = lambda key, choices: data[key] if data.get(key) in choices else TOC
-    parts_var = ctk.StringVar(value=saved('parts', (JOINED, TOC, SPLIT)))
+    parts_var = ctk.StringVar(value=saved('parts', (JOINED, TOC, SPLIT, SMART)))
     join_parts = ctk.StringVar(value=saved('join_parts', (JOINED, TOC)))
     title_var = ctk.StringVar()
 
@@ -330,6 +331,7 @@ def _window():
     def pages_changed(rows, added):
         total = len({truyen.volume_of(r, roots) for r in rows})
         count.configure(text=(f'{len(rows)} trang' + (f' · {total} tập' if total > 1 else '')) if rows else 'Chưa có trang nào')
+        plan_soon()
         # tên tự điền theo nguồn thêm đầu tiên, trừ khi người dùng đã sửa
         if added and title_var.get() == auto[0]:
             first = Path(rows[0][0])
@@ -343,11 +345,90 @@ def _window():
     items = file_list(single, 0, 'Trang truyện', [('Ảnh, PDF, CBZ, EPUB', '*.jpg *.jpeg *.png *.webp *.bmp *.gif '
                       '*.tif *.tiff *.pdf *.cbz *.zip *.epub')], (True, list_pages), pages_changed)
     count.grid(row=1, column=1, sticky='w')
-    dropdown(single, [JOINED, TOC, SPLIT], parts_var, width=270).grid(row=1, column=1, sticky='e', pady=(4, 0))
-    name_row(single, 2, title_var)
+    dropdown(single, [JOINED, TOC, SPLIT, SMART], parts_var, width=270).grid(row=1, column=1, sticky='e', pady=(4, 0))
+    name_row(single, 3, title_var)
 
     def options():
         return dict(preset=preset.get(), **{k: v.get() for k, v in opts.items()})
+
+    # ---------- Chia tập thông minh: gợi ý số tập mỗi file ----------
+    smart = ctk.CTkFrame(single, fg_color=SOFT, corner_radius=12)
+    each = ctk.StringVar()
+    estimate = dict(books=[], sizes=[], best=1)
+
+    def per_file():
+        got = each.get().strip()
+        return max(1, min(int(got), max(1, len(estimate['books'])))) if got.isdigit() and int(got) else estimate['best']
+
+    span = lambda a, b: f'{a}-{b}' if b > a else str(a)
+
+    def show_plan(*_):
+        books, sizes = estimate['books'], estimate['sizes']
+        plan.configure(state='normal')
+        plan.delete('1.0', 'end')
+        risky = False
+        if len(books) > 1:
+            for k, (a, b, _) in enumerate(truyen.bundle(books, per_file()), 1):
+                size = sum(sizes[a - 1:b])
+                risky = risky or size > truyen.RISKY
+                plan.insert('end', t(f'Phần {k}: tập {span(a, b)}  ·  khoảng {truyen.human(size)}') + '\n')
+        plan.configure(state='disabled')
+        warn.configure(text='Phần quá lớn, máy đọc có thể không mở được. Hãy giảm số tập.' if risky else '')
+
+    waiting = [None]
+
+    def plan_soon(*_):
+        if waiting[0]:
+            root.after_cancel(waiting[0])
+        waiting[0] = root.after(150, recount)
+
+    def recount():
+        waiting[0] = None
+        if parts_var.get() != SMART:
+            return smart.grid_forget()
+        smart.grid(row=2, column=0, columnspan=2, sticky='ew', pady=6)
+        books = truyen.volumes(list(items), roots)
+        estimate.update(books=books, sizes=[], best=1)
+        if len(books) < 2:
+            tip.configure(text='Thêm thư mục có nhiều tập để xem gợi ý chia.')
+            return show_plan()
+        try:
+            root.configure(cursor='watch')
+            tip.configure(text='Đang ước dung lượng...')
+            root.update_idletasks()
+            estimate['sizes'] = truyen.volume_sizes(books, options())
+        except Exception as ex:
+            traceback.print_exc()
+            estimate['books'] = []
+            tip.configure(text=str(ex))
+            return show_plan()
+        finally:
+            root.configure(cursor='')
+        estimate['best'] = best = truyen.suggest(estimate['sizes'])
+        total = truyen.human(sum(estimate['sizes']))
+        tip.configure(text=f'{len(books)} tập, khoảng {total}. Gợi ý: {best} tập mỗi file.' if best < len(books)
+                      else f'{len(books)} tập, khoảng {total}. Đủ nhỏ để gộp một file.')
+        each.set(str(min(best, len(books))))
+        show_plan()
+
+    tip = ctk.CTkLabel(smart, text='', font=font(14, 'bold'), text_color=GREEN, anchor='w')
+    tip.pack(fill='x', padx=16, pady=(10, 0))
+    ctk.CTkLabel(smart, text='Chia nhỏ giúp máy đọc sách mở và lật trang nhanh hơn.', font=font(12),
+                 text_color=INK, anchor='w').pack(fill='x', padx=16)
+    pick = ctk.CTkFrame(smart, fg_color='transparent')
+    pick.pack(fill='x', padx=16, pady=6)
+    ctk.CTkLabel(pick, text='Số tập mỗi file', font=font(14), text_color=INK).pack(side='left')
+    soft(pick, '−', lambda: each.set(str(max(1, per_file() - 1))), width=36).pack(side='left', padx=(10, 3))
+    ctk.CTkEntry(pick, textvariable=each, width=60, height=32, justify='center', font=font(14), fg_color=FIELD,
+                 border_width=0, corner_radius=10, text_color=INK).pack(side='left')
+    soft(pick, '+', lambda: each.set(str(per_file() + 1)), width=36).pack(side='left', padx=3)
+    soft(pick, 'Dùng gợi ý', lambda: each.set(str(estimate['best'])), width=110).pack(side='left', padx=10)
+    plan = ctk.CTkTextbox(smart, height=110, font=font(13), fg_color=FIELD, text_color=INK, corner_radius=10)
+    plan.pack(fill='x', padx=16)
+    warn = ctk.CTkLabel(smart, text='', font=font(12), text_color='#B03A2E', anchor='w')
+    warn.pack(fill='x', padx=16, pady=(0, 6))
+    each.trace_add('write', show_plan)
+    parts_var.trace_add('write', plan_soon)
 
     def preview():
         if not items:
@@ -384,10 +465,11 @@ def _window():
 
     hints = {truyen.SHARP: 'Giữ nguyên ảnh gốc, chỉ thu lại ảnh quá lớn.',
              truyen.SMALL: 'Thu ảnh cho vừa màn 7 inch. Chỉ nhẹ đi khi ảnh gốc lớn.'}
-    label(single, 3, 'Chất lượng', 'nw')
-    device = cell(single, 3)
+    label(single, 4, 'Chất lượng', 'nw')
+    device = cell(single, 4)
     def picked(value):
         hint.configure(text=hints[value])
+        plan_soon()
 
     dropdown(device, list(truyen.PRESETS), preset, picked).grid(row=0, column=0, sticky='w')
     soft(device, 'Xem thử', preview, width=90).grid(row=0, column=1, padx=12)
@@ -400,14 +482,14 @@ def _window():
     def toggle():
         shown[0] = not shown[0]
         if shown[0]:
-            more.grid(row=5, column=0, columnspan=2, sticky='ew', pady=(6, 0))
+            more.grid(row=6, column=0, columnspan=2, sticky='ew', pady=(6, 0))
         else:
             more.grid_forget()
         expand.configure(text=('▾' if shown[0] else '▸') + '  Tùy chỉnh thêm')
 
     expand = ctk.CTkButton(single, text='▸  Tùy chỉnh thêm', command=toggle, width=10, fg_color='transparent',
                            hover_color=FIELD, text_color=GREEN, font=font(15, 'bold'))
-    expand.grid(row=4, column=0, sticky='w')
+    expand.grid(row=5, column=0, sticky='w')
     for i, (key, text) in enumerate((('gray', 'Chuyển trắng đen'), ('crop', 'Cắt viền trắng'),
                                      ('split', 'Tách trang đôi'), ('rtl', 'Đọc phải → trái (manga)'),
                                      ('webtoon', 'Cắt trang dài (webtoon)'))):
@@ -558,6 +640,11 @@ def _window():
             pages_now, name, o, art_now = list(items), title_var.get(), options(), cover[0]
             mode = parts_var.get()
             books_now = truyen.volumes(pages_now, roots) if mode == SPLIT else [('', pages_now)]
+            if mode == SMART:
+                found_books = truyen.volumes(pages_now, roots)
+                bundles = truyen.bundle(found_books, per_file() if len(estimate['books']) > 1 else max(1, len(found_books)))
+                if len(bundles) > 1:
+                    books_now = [(t(f'Phần {k} (tập {span(a, b)})'), part) for k, (a, b, part) in enumerate(bundles, 1)]
 
             def job():
                 results, before, total, bad = [], 0, 0, []
@@ -565,11 +652,11 @@ def _window():
                     step = lambda m, p, n=n: report(f'{volume_name} {m}'.strip(), (n * 100 + p) / len(books_now))
                     made, size, count_pages = truyen.convert(
                         part, folder, f'{name} - {volume_name}' if volume_name else name, kinds, o, art_now, step, bad,
-                        [truyen.volume_of(p, roots) for p in part] if mode == TOC else None)
+                        [truyen.volume_of(p, roots) for p in part] if mode in (TOC, SMART) else None)
                     results += made
                     before += size
                     total += count_pages
-                books_text = f'{len(books_now)} tập, ' if len(books_now) > 1 else ''
+                books_text = f'{len(books_now)} {"phần" if mode == SMART else "tập"}, ' if len(books_now) > 1 else ''
                 return results, f'{books_text}{total} trang. Ảnh gốc: {truyen.human(before)}', bad
         else:
             index = int(volume.get().split()[-1]) - 1

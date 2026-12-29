@@ -103,6 +103,51 @@ def volumes(pages, roots):
     return list(groups.items())
 
 
+TARGET = 700 * 1024 ** 2  # mỗi file cỡ này thì máy đọc sách còn mở ổn
+RISKY = 3500 * 1024 ** 2  # gần mốc 4 GB, nhiều trình đọc không mở nổi
+
+
+def volume_sizes(books, o):
+    """Ước dung lượng ra của từng tập: nén thử vài trang rải đều để lấy tỉ lệ, rồi nhân với dung lượng gốc."""
+    pages = [p for _, part in books for p in part]
+    picks = [pages[i * (len(pages) - 1) // 7] for i in range(8)] if len(pages) > 8 else pages
+    before = after = count = 0
+    for page in picks:
+        try:
+            parts, size, _ = render(page, o)
+        except Exception:
+            continue
+        before, after, count = before + size, after + sum(len(d) for d, *_ in parts), count + 1
+    if not count:
+        raise ValueError('Không đọc được ảnh để xem thử.')
+    zips, sizes = {}, []
+    for _, part in books:
+        total = 0
+        for path, member in part:
+            if member is None:
+                total += os.path.getsize(path) * after / max(1, before)
+            elif isinstance(member, str):
+                if path not in zips:
+                    with zipfile.ZipFile(path) as z:
+                        zips[path] = {i.filename: i.file_size for i in z.infolist()}
+                total += zips[path].get(member, 0) * after / max(1, before)
+            else:
+                total += after / count  # trang PDF: lấy trung bình
+        sizes.append(total)
+    return sizes
+
+
+def suggest(sizes):
+    """Số tập nên gộp vào mỗi file."""
+    return max(1, int(TARGET // max(1, sum(sizes) / len(sizes))))
+
+
+def bundle(books, each):
+    """Gộp mỗi `each` tập thành một phần → [(từ tập, đến tập, trang)], đếm tập từ 1."""
+    return [(i + 1, min(i + each, len(books)), [p for _, part in books[i:i + each] for p in part])
+            for i in range(0, len(books), each)]
+
+
 def load(page):
     path, member = page
     if isinstance(member, int):
