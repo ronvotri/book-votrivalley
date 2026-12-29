@@ -46,3 +46,12 @@ textarea{width:100%;box-sizing:border-box;border:0;border-radius:14px;background
 #hub .app div { flex:1; min-width:0; display:flex; flex-direction:column; }
 #hub .app small { font-size:12px; }
 #hub .open { border:0; font-size:15px; cursor:pointer; flex:none; background:var(--green); color:#fff; border-radius:12px; padding:8px 16px; text-decoration:none; font-weight:700; }
+
+.hint { font-size:13px; margin:10px 0; opacity:.85; }
+input[type=number] { width:72px; padding:8px; border:1px solid var(--line); border-radius:10px; background:var(--field); color:var(--ink); font:inherit; }
+#cut { display:block; width:100%; margin-top:14px; padding:14px; border:0; border-radius:30px; background:var(--green); color:#fff; font:700 17px "Segoe UI", system-ui, sans-serif; cursor:pointer; }
+#groups { display:grid; grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); gap:10px; margin-top:16px; }
+#groups label { display:flex; flex-direction:column; gap:6px; background:var(--soft); border:1px solid var(--line); border-radius:14px; padding:8px; font-size:12px; cursor:pointer; }
+#groups label:has(input:checked) { border:2px solid var(--green); }
+#groups img { width:100%; height:180px; object-fit:contain; }
+#log { white-space:pre-wrap; max-height:240px; overflow:auto; font:12px/1.5 ui-monospace, monospace; margin-top:12px; }

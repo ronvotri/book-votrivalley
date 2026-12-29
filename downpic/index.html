@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VotriValley DownPic</title>
+<link rel="icon" href="../hub_downloader.png">
+<link rel="apple-touch-icon" href="../hub_downloader.png">
+<link rel="stylesheet" href="../style.css?v=8">
+</head>
+<body data-app="downpic">
+<main>
+  <header>
+    <div class="top">
+      <img src="../logo.png" alt="VotriValley" class="logo">
+      <div class="links"><button type="button" class="soft" id="ui">🌐 EN</button><button type="button" class="soft" id="discord">Discord</button><button type="button" class="soft" id="donate">💜 Donate</button></div>
+    </div>
+    <h1>VotriValley DownPic <img src="cat.png" alt="" class="cat"></h1>
+    <p class="note" data-en="Download images and PDFs from web pages as a ZIP file.">Tải ảnh và PDF từ trang web, gói thành file ZIP.</p>
+  </header>
+  <h2 data-en="Page addresses (one per line)">Địa chỉ trang web (mỗi dòng một địa chỉ)</h2>
+  <textarea id="urls" rows="5" placeholder="https://..."></textarea>
+  <div class="checks">
+    <label><span data-en="Skip images smaller than">Bỏ qua ảnh nhỏ hơn</span> <input type="number" id="minpx" value="200" min="0" max="4000"> px</label>
+  </div>
+  <p class="hint" data-en="The web version cannot read pages that load images with JavaScript; use the Windows app for those. Only download content you are allowed to.">Bản web không đọc được trang nạp ảnh bằng JavaScript, trang như vậy hãy dùng bản Windows. Chỉ tải nội dung bạn được phép tải.</p>
+  <div class="state"><span id="status" data-en="Ready">Sẵn sàng</span></div>
+  <progress id="bar" max="1" value="0"></progress>
+  <button type="button" id="go" data-en="Download images">Tải ảnh</button>
+  <div id="results"></div>
+  <pre id="log" class="field" hidden></pre>
+</main>
+<dialog id="news">
+  <h2 data-en="🆕 What's new">🆕 Có gì mới</h2>
+  <ul><li data-en="First web version, works on iPhone and iPad">Bản web đầu tiên, dùng được trên iPhone, iPad</li></ul>
+  <div class="row"><button type="button" class="soft" id="gotit" data-en="Got it">Đã hiểu</button></div>
+</dialog>
+<dialog id="support">
+  <h2 data-en="💜 SUPPORT MY PROJECTS">💜 ỦNG HỘ CÁC DỰ ÁN CỦA MÌNH</h2>
+  <p data-en="All my projects stay free.">Mọi dự án mình làm vẫn sẽ miễn phí.</p>
+  <p data-en="If you like what I am doing and want to help me find more time to build, fix bugs and start new projects, you can support me here:">Nhưng nếu bạn thích những gì mình đang làm và muốn giúp mình có thêm thời gian để phát triển, sửa lỗi và làm thêm nhiều dự án mới, bạn có thể ủng hộ tại:</p>
+  <img src="../donate_qr.png" alt="Vietcombank QR">
+  <p><b>Vietcombank · Le Ngoc Hung<br>0161000887445</b></p>
+  <div class="row"><button type="button" class="soft" id="copy" data-en="Copy account number">Chép số tài khoản</button><button type="button" class="soft" id="close" data-en="Close">Đóng</button></div>
+</dialog>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="../shell.js?v=1"></script>
+<script src="app.js?v=1"></script>
+<script src="../apps.js?v=3" data-app="downpic" data-base="../"></script>
+</body>
+</html>
