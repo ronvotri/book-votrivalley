@@ -31,7 +31,7 @@ class DeviceTest {
                 socket.use {
                     val path = it.getInputStream().bufferedReader().readLine()?.split(" ")?.getOrNull(1) ?: return@use
                     val (status, type, body) = when {
-                        path.startsWith("/truyen/tap-1") -> Triple("200 OK", "text/html", html.toByteArray())
+                        path == "/truyen/tap-1/" -> Triple("200 OK", "text/html", html.toByteArray())
                         path.endsWith("/a.png") || path.endsWith("/b.png") -> Triple("200 OK", "image/png", png(400))
                         path.endsWith("/icon.png") -> Triple("200 OK", "image/png", png(32))
                         else -> Triple("404 Not Found", "text/plain", ByteArray(0))
