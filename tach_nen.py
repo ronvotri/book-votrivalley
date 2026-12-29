@@ -52,3 +52,21 @@ place(432, (130, 80, 670, 640), .55, .27).save(res / 'drawable/icon_cat.png')
     '<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
     '    <background android:drawable="@drawable/icon_back" />\n    <foreground android:drawable="@drawable/icon_cat" />\n'
     '</adaptive-icon>\n', encoding='utf-8')
+
+
+# Icon chính: cả con mèo đọc truyện trên nền kem (thay cho icon chỉ có mặt ở trên)
+def full_icon(size, fill, back=True):
+    cat = Image.open('assets/cat.png').convert('RGBA')
+    cat = cat.crop(cat.getchannel('A').getbbox())
+    tile = Image.new('RGBA', (size, size), (0, 0, 0, 0))
+    if back:
+        ImageDraw.Draw(tile).rounded_rectangle((0, 0, size - 1, size - 1), size * 108 // 512, fill='#F5D9A8')
+    k = size * fill / max(cat.size)
+    cat = cat.resize((round(cat.width * k), round(cat.height * k)), Image.LANCZOS)
+    tile.alpha_composite(cat, ((size - cat.width) // 2, (size - cat.height) // 2))
+    return tile
+
+
+full_icon(512, .89).save('assets/icon.ico', sizes=[(s, s) for s in (16, 24, 32, 48, 64, 128, 256)])
+full_icon(192, .89).save('web/icon.png')
+full_icon(432, .60, back=False).save('android/app/src/main/res/drawable/icon_cat.png')
