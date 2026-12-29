@@ -2,6 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <queries>
+        <package android:name="vn.votrivalley.ocrsach" />
+    </queries>
     <application
         android:label="VotriValley Comics"
         android:icon="@mipmap/icon"

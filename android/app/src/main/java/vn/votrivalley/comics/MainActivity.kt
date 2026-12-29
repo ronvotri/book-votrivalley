@@ -191,7 +191,11 @@ class MainActivity : Activity() {
             setPadding(dp(22), dp(20), dp(22), dp(24))
         }
 
-        card.put(ImageView(this).apply { setImageResource(R.drawable.logo); adjustViewBounds = true }, -2, 62)
+        val head = row()
+        head.put(ImageView(this).apply { setImageResource(R.drawable.logo); adjustViewBounds = true }, -2, 62)
+        head.put(View(this), 0, 1, 1f)
+        head.put(appsButton(), 44, 44)
+        card.put(head)
         val links = row()
         links.put(chip("Discord", 0, SOFT, LINE, true).apply { setOnClickListener { openDiscord() } }, 0, -2, 1f)
         links.put(chip("💜 Donate", 0, SOFT, LINE, true).apply { setOnClickListener { showDonate() } }, 0, -2, 1f,
