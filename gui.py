@@ -223,7 +223,7 @@ def _window():
         button = soft(d, 'Chép số tài khoản', copy, width=220, height=36)
         button.pack(pady=8)
 
-    soft(icons, '🧩 Apps', lambda: hub.show(root, ngonngu.LANG[0] == 'en', 'books'), width=80, height=34).pack(side='left', padx=4)
+    hub.button(icons, lambda: hub.show(root, ngonngu.LANG[0] == 'en', 'books'), 36).pack(side='left', padx=4)
     soft(icons, 'Discord', show_discord, width=90, height=34).pack(side='left', padx=4)
     soft(icons, '💜 Donate', show_donate, width=100, height=34).pack(side='left', padx=4)
     icon_button(icons, 'history', show_history).pack(side='left', padx=4)
