@@ -43,4 +43,4 @@ jobs:
           api-level: 30
           arch: x86_64
           working-directory: android
-          script: gradle --no-daemon connectedDebugAndroidTest > device.log 2>&1 || { grep -E "^e. |error:|FAILED|What went wrong|Error|Exception" device.log | head -9 | sed 's/^/::error::/'; exit 1; }
+          script: gradle --no-daemon connectedDebugAndroidTest > device.log 2>&1 || { grep -E "^e. |error:|FAILED|What went wrong|Error|Exception" device.log | head -9 | sed 's/^/::error::/'; msg=$(grep -rhA8 '<failure' app/build/outputs/androidTest-results | head -12 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}'); echo "::error::$msg"; exit 1; }
