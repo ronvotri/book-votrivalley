@@ -177,6 +177,7 @@ class MainActivity : Activity() {
         head.put(View(this), 0, 1, 1f)
         head.put(headIcon("↺", "Lịch sử") { showHistory() }, 44, 44)
         head.put(headIcon("⚙", "Cài đặt") { showSettings() }, 44, 44)
+        head.put(appsButton(), 44, 44, left = 6)
         card.put(head)
         val links = row()
         links.put(chip("Discord", 0, SOFT, LINE, true).apply { setOnClickListener { openDiscord() } }, 0, -2, 1f)

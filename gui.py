@@ -223,7 +223,6 @@ def _window():
         button = soft(d, 'Chép số tài khoản', copy, width=220, height=36)
         button.pack(pady=8)
 
-    hub.button(icons, lambda: hub.show(root, ngonngu.LANG[0] == 'en', 'books'), 36).pack(side='left', padx=4)
     soft(icons, 'Discord', show_discord, width=90, height=34).pack(side='left', padx=4)
     soft(icons, '💜 Donate', show_donate, width=100, height=34).pack(side='left', padx=4)
     icon_button(icons, 'history', show_history).pack(side='left', padx=4)
@@ -237,6 +236,7 @@ def _window():
         root.destroy()
 
     soft(icons, '🌐 VI' if ngonngu.LANG[0] == 'en' else '🌐 EN', switch, width=64, height=34).pack(side='left', padx=4)
+    hub.button(icons, lambda: hub.show(root, ngonngu.LANG[0] == 'en', 'books'), 36).pack(side='left', padx=4)
     title = ctk.CTkFrame(card, fg_color='transparent')
     title.grid(row=1, column=0, sticky='ew', padx=36)
     ctk.CTkLabel(title, text='VotriValley Books', font=font(32, 'bold'), text_color=INK).pack(side='left')

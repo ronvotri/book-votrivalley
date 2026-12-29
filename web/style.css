@@ -38,3 +38,11 @@ textarea{width:100%;box-sizing:border-box;border:0;border-radius:14px;background
 
 #news h2,#news ul{text-align:left}
 #news ul{padding-left:20px;line-height:1.7}
+
+#apps { width:40px; height:40px; flex:none; border:0; border-radius:50%; background:var(--green); display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; }
+#apps img { width:18px; height:18px; }
+#hub .app { display:flex; align-items:center; gap:12px; text-align:left; background:var(--soft); border:1px solid var(--line); border-radius:14px; padding:10px; margin:8px 0; }
+#hub .app img { width:52px; height:52px; flex:none; }
+#hub .app div { flex:1; min-width:0; display:flex; flex-direction:column; }
+#hub .app small { font-size:12px; }
+#hub .open { border:0; font-size:15px; cursor:pointer; flex:none; background:var(--green); color:#fff; border-radius:12px; padding:8px 16px; text-decoration:none; font-weight:700; }
