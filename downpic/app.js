@@ -1,5 +1,5 @@
 // Địa chỉ trạm trung gian (worker.js). Để trống thì chỉ tải được từ trang cho phép lấy trực tiếp.
-const PROXY = '';
+const PROXY = 'https://votrivalley-downpic.ronbuff08-0a9.workers.dev';
 const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'image/bmp': 'bmp', 'image/avif': 'avif' };
 const LAZY = ['data-src', 'data-lazy-src', 'data-original', 'data-url', 'data-full-url'];
 
