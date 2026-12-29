@@ -124,8 +124,8 @@ def _window():
         button = soft(d, 'Chép số tài khoản', copy, width=220)
         button.pack(pady=8)
 
-    NEWS = '• Xuất AZW3: app tự cài Calibre giúp bạn'
-    NEWS_ID = f'{capnhat.VERSION}-azw3'  # đổi mỗi lần có tin mới
+    NEWS = '• Chia tập thông minh: gợi ý số tập mỗi file cho truyện dài\n• Xuất AZW3: app tự cài Calibre giúp bạn'
+    NEWS_ID = f'{capnhat.VERSION}-chia-tap'  # đổi mỗi lần có tin mới
 
     def show_news():
         # hiện một lần sau mỗi bản cập nhật

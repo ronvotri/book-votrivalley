@@ -4,6 +4,7 @@ import re
 LANG = ['vi']
 
 EN = {
+    '• Chia tập thông minh: gợi ý số tập mỗi file cho truyện dài': '• Smart split: suggests volumes per file for long series',
     '• Xuất AZW3: app tự cài Calibre giúp bạn': '• AZW3 export: the app installs Calibre for you',
     '• Bản đầu tiên: chuyển ảnh, PDF, CBZ thành truyện': '• First release: turn images, PDF and CBZ into comics',
     '• Ghép nhiều tập, đổi bìa, chia phần theo tập': '• Merge volumes, change covers, parts by volume',
