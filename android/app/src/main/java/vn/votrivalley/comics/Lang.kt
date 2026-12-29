@@ -36,6 +36,8 @@ object Lang {
             "• First release: turn images, PDF and CBZ into comics",
         "• Ghép nhiều tập, đổi bìa, chia phần theo tập" to "• Merge volumes, change covers, parts by volume",
         "• Giao diện Tiếng Việt / English" to "• Vietnamese / English interface",
+        "• Nút VotriValley Apps ở góc phải trên" to "• VotriValley Apps button in the top right corner",
+        "• Mèo mới cho DownPic và RemoveAD" to "• New cats for DownPic and RemoveAD",
         "• Icon mới" to "• New icon",
         "Chia tập thông minh" to "Smart split", "• Chia tập thông minh: gợi ý số tập mỗi file cho truyện dài" to
             "• Smart split: suggests volumes per file for long series",
