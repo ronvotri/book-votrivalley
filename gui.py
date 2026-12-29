@@ -6,7 +6,7 @@ from tkinter import filedialog, messagebox
 import tkinter as tk
 import customtkinter as ctk
 from PIL import Image, ImageDraw
-import capnhat, ghep, lienket, ngonngu, ocr_sach
+import capnhat, ghep, hub, lienket, ngonngu, ocr_sach
 from ngonngu import t
 
 BG, CARD, FIELD, LINE = '#F5E8DA', '#FDF6EC', '#E9EBD5', '#EADCCB'
@@ -62,6 +62,7 @@ def glyph(kind, size=26):
 
 
 def run():
+    hub.register('books')
     while _window():
         pass
 
@@ -222,6 +223,7 @@ def _window():
         button = soft(d, 'Chép số tài khoản', copy, width=220, height=36)
         button.pack(pady=8)
 
+    soft(icons, '🧩 Apps', lambda: hub.show(root, ngonngu.LANG[0] == 'en', 'books'), width=80, height=34).pack(side='left', padx=4)
     soft(icons, 'Discord', show_discord, width=90, height=34).pack(side='left', padx=4)
     soft(icons, '💜 Donate', show_donate, width=100, height=34).pack(side='left', padx=4)
     icon_button(icons, 'history', show_history).pack(side='left', padx=4)
