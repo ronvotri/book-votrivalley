@@ -12,3 +12,8 @@
 !assets/
 !assets/**
 !tai_anh_web.py
+!android/
+!android/**
+android/.gradle/
+android/build/
+android/app/build/
