@@ -5,7 +5,7 @@ on:
 permissions:
   contents: write
 jobs:
-  release:
+  windows:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -24,6 +24,50 @@ jobs:
           if ($p.HasExited) { throw "exe tu tat, ma $($p.ExitCode)" }
           taskkill /t /f /pid $p.Id | Out-Null
           Copy-Item "dist\VotriValley RemoveAD.exe" "VotriValley-RemoveAD.exe"
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: VotriValley-RemoveAD.exe }
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.10.2' }
+      - name: Dựng APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          for v in KEYSTORE_BASE64 KEYSTORE_PASSWORD; do
+            [ -n "${!v}" ] || { echo "::error::Thiếu secret $v (Settings > Secrets and variables > Actions > Repository secrets)"; exit 1; }
+          done
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            clean=$(printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]')
+            # bỏ chữ thừa dính vào lúc dán: khóa bắt đầu bằng MII, dài 3496; mật khẩu là 48 ký tự hex
+            if [[ "$clean" == *MII* ]]; then clean="MII${clean#*MII}"; clean="${clean:0:3496}"; fi
+            found=$(printf '%s' "$KEYSTORE_PASSWORD" | tr -d '[:space:]' | grep -oE '[0-9a-f]{48}' | head -1 || true)
+            if [ -n "$found" ]; then export KEYSTORE_PASSWORD="$found"; fi
+            if ! printf '%s' "$clean" | base64 -d > "$RUNNER_TEMP/votri.p12" 2>/dev/null; then
+              start=khong; [[ "$clean" == MII* ]] && start=co
+              echo "::error::KEYSTORE_BASE64 sai: dai ${#clean} ky tu (dung la 3496), bat dau bang MII: $start"; exit 1
+            fi
+            export KEYSTORE_FILE="$RUNNER_TEMP/votri.p12"
+          fi
+          cd android && gradle --no-daemon testDebugUnitTest assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk ../VotriValley-RemoveAD-Android.apk
+      - name: Kiểm tra chữ ký APK
+        run: |
+          "$(ls $ANDROID_HOME/build-tools/*/apksigner | tail -1)" verify --print-certs VotriValley-RemoveAD-Android.apk | tee chuky.txt
+          grep -qi 34ac17d16936da0b1520d2a6fdce5e3d5340467585f10fb54743f2e2708dfd50 chuky.txt || { echo "::error::APK không được ký bằng khóa phát hành. $(grep -i 'SHA-256' chuky.txt | head -1)"; exit 1; }
+      - uses: actions/upload-artifact@v4
+        with: { name: android, path: VotriValley-RemoveAD-Android.apk }
+  release:
+    needs: [windows, android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { merge-multiple: true }
       - name: Đăng bản phát hành
         shell: bash
         env:
@@ -34,6 +78,8 @@ jobs:
 
           **Windows:** tải `VotriValley-RemoveAD.exe` rồi bấm đúp để chạy, không cần cài. Nếu Windows cảnh báo, chọn *More info* → *Run anyway* (app chưa có chữ ký số).
 
+          **Android 10 trở lên:** tải `VotriValley-RemoveAD-Android.apk` và cho phép cài từ nguồn ngoài.
+
           **Báo lỗi / góp ý:** https://discord.gg/z36Hb9775K
           NOTES
-          gh release create "$GITHUB_REF_NAME" VotriValley-RemoveAD.exe --title "VotriValley RemoveAD ${GITHUB_REF_NAME#removead-v}" --latest=false --notes-file notes.md
+          gh release create "$GITHUB_REF_NAME" VotriValley-RemoveAD.exe VotriValley-RemoveAD-Android.apk --repo "$GITHUB_REPOSITORY" --title "VotriValley RemoveAD ${GITHUB_REF_NAME#removead-v}" --latest=false --notes-file notes.md
