@@ -12,3 +12,8 @@
 !assets/
 !assets/**
 !app.py
+!android/
+!android/**
+android/.gradle/
+android/build/
+android/app/build/
