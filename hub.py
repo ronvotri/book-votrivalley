@@ -8,12 +8,25 @@ from pathlib import Path
 from tkinter import filedialog
 
 import customtkinter as ctk
+from PIL import Image
 
 CARD, FIELD, LINE, SOFT = '#FDF6EC', '#E9EBD5', '#EADCCB', '#F9F0E3'
 GREEN, GREEN_HOVER, INK = '#2F7A45', '#256338', '#3B2A24'
 STORE = Path(os.environ.get('APPDATA', Path.home())) / 'VotriValley' / 'apps.json'
 RELEASES = 'https://github.com/ronvotri/book-votrivalley/releases'
 SITE = 'https://ronvotri.github.io/book-votrivalley/'
+ASSETS = Path(getattr(sys, '_MEIPASS', Path(__file__).parent)) / 'assets'
+
+
+def picture(name, size):
+    return ctk.CTkImage(Image.open(ASSETS / f'{name}.png'), size=(size, size))
+
+
+def button(master, command, size=40):
+    """Nút tròn mở bảng Votri Valley Apps."""
+    return ctk.CTkButton(master, text='', image=picture('apps', size // 2 - 2), command=command, width=size,
+                         height=size, corner_radius=size // 2, border_spacing=0, fg_color=GREEN,
+                         hover_color=GREEN_HOVER)
 
 # id, tên, mô tả (Việt, Anh), file chạy, tên thư mục thường gặp, trang tải (None = chưa phát hành), bản web
 APPS = [
@@ -21,10 +34,10 @@ APPS = [
      'Votri Valley Books.exe', ['Votri Valley Books'], RELEASES + '/latest', SITE),
     ('comics', 'Votri Valley Comics', 'Ảnh, PDF → ebook truyện tranh', 'Images, PDF → comic ebooks',
      'Votri Valley Comics.exe', ['Votri Valley Comics'], RELEASES + '?q=comics&expanded=true', SITE + 'comics/'),
-    ('cleaner', 'Comic Ad Cleaner', 'Lọc ảnh quảng cáo trong truyện', 'Remove ad images from comics',
-     'Comic Ad Cleaner.exe', ['comic-ad-cleaner', 'Comic Ad Cleaner'], None, None),
-    ('downloader', 'Tải Ảnh Web', 'Tải ảnh và PDF từ trang web', 'Download images and PDFs from web pages',
-     'TaiAnhWeb.exe', ['tai-anh-web', 'TaiAnhWeb'], None, None),
+    ('cleaner', 'VotriValley RemoveAD', 'Lọc ảnh quảng cáo trong truyện', 'Remove ad images from comics',
+     'VotriValley RemoveAD.exe', ['comic-ad-cleaner', 'VotriValley RemoveAD'], None, None),
+    ('downloader', 'VotriValley DownPic', 'Tải ảnh và PDF từ trang web', 'Download images and PDFs from web pages',
+     'VotriValley DownPic.exe', ['tai-anh-web', 'VotriValley DownPic'], None, None),
 ]
 
 
@@ -77,14 +90,14 @@ def show(parent, english, current):
     font = lambda size=14, weight='normal': ctk.CTkFont('Segoe UI', size, weight)
     d = ctk.CTkToplevel(parent, fg_color=CARD)
     d.title('Votri Valley Apps')
-    d.geometry('620x470')
+    d.geometry('680x500')
     d.transient(parent)
     d.after(150, d.grab_set)
     ctk.CTkLabel(d, text='Votri Valley Apps', font=font(22, 'bold'), text_color=INK).pack(anchor='w', padx=22, pady=(16, 6))
     body = ctk.CTkFrame(d, fg_color='transparent')
     body.pack(fill='both', expand=True, padx=14)
 
-    def button(master, text, command, primary=False):
+    def action(master, text, command, primary=False):
         return ctk.CTkButton(master, text=text, command=command, width=92, height=34, font=font(), corner_radius=12,
                              fg_color=GREEN if primary else SOFT, hover_color=GREEN_HOVER if primary else FIELD,
                              text_color='white' if primary else INK, border_width=0 if primary else 1, border_color=LINE)
@@ -95,8 +108,9 @@ def show(parent, english, current):
         for app_id, name, vi, en, exe, folders, page, web in APPS:
             row = ctk.CTkFrame(body, fg_color=SOFT, corner_radius=14, border_width=1, border_color=LINE)
             row.pack(fill='x', pady=5)
+            ctk.CTkLabel(row, text='', image=picture(f'hub_{app_id}', 56)).pack(side='left', padx=(12, 0), pady=8)
             text = ctk.CTkFrame(row, fg_color='transparent')
-            text.pack(side='left', padx=14, pady=8)
+            text.pack(side='left', padx=12, pady=8)
             ctk.CTkLabel(text, text=name, font=font(16, 'bold'), text_color=INK).pack(anchor='w')
             ctk.CTkLabel(text, text=T(vi, en), font=font(12), text_color=INK).pack(anchor='w')
             path = find(app_id, exe, folders)
@@ -104,16 +118,16 @@ def show(parent, english, current):
                 ctk.CTkLabel(row, text=T('Đang dùng', 'This app'), font=font(), text_color=GREEN, width=92).pack(side='right', padx=12)
                 continue
             if path:
-                button(row, T('Mở', 'Open'), lambda p=path: (d.destroy(), launch(p)), True).pack(side='right', padx=12)
+                action(row, T('Mở', 'Open'), lambda p=path: (d.destroy(), launch(p)), True).pack(side='right', padx=12)
             else:
                 if page:
-                    button(row, T('Tải về', 'Download'), lambda u=page: webbrowser.open(u), True).pack(side='right', padx=12)
+                    action(row, T('Tải về', 'Download'), lambda u=page: webbrowser.open(u), True).pack(side='right', padx=12)
                 else:
                     ctk.CTkLabel(row, text=T('Sắp phát hành', 'Coming soon'), font=font(12), text_color=INK,
                                  width=92).pack(side='right', padx=12)
-                button(row, T('Tìm file...', 'Locate...'), lambda i=app_id, e=exe: locate(i, e)).pack(side='right')
+                action(row, T('Tìm file...', 'Locate...'), lambda i=app_id, e=exe: locate(i, e)).pack(side='right')
             if web:
-                button(row, 'Web', lambda u=web: webbrowser.open(u)).pack(side='right', padx=4)
+                action(row, 'Web', lambda u=web: webbrowser.open(u)).pack(side='right', padx=4)
 
     def locate(app_id, exe):
         got = filedialog.askopenfilename(parent=d, title=exe, filetypes=[(exe, '*.exe')])

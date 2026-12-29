@@ -194,7 +194,7 @@ def _window():
     head.grid(row=0, column=0, sticky='ew', padx=24, pady=(4, 0))
     ctk.CTkLabel(head, text='', image=picture('logo', 50)).pack(side='left')
     soft(head, '💜 Donate', show_donate, width=100).pack(side='right', padx=4, anchor='n')
-    soft(head, '🧩 Apps', lambda: hub.show(root, ngonngu.LANG[0] == 'en', 'comics'), width=80).pack(side='right', padx=4, anchor='n')
+    hub.button(head, lambda: hub.show(root, ngonngu.LANG[0] == 'en', 'comics'), 36).pack(side='right', padx=4, anchor='n')
     soft(head, 'Discord', lambda: webbrowser.open(lienket.DISCORD), width=90).pack(side='right', padx=4, anchor='n')
     def switch():
         if go.cget('state') == 'disabled':  # đang xử lý thì không mở lại
