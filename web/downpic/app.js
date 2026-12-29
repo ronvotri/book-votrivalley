@@ -119,6 +119,11 @@ async function page(address, zip) {
   return { saved, missing };
 }
 
+if (!PROXY) {
+  status(T('Hiện bản web chỉ tải được từ trang cho phép lấy trực tiếp; trang khác hãy dùng bản Windows.',
+    'For now the web version only works with sites that allow direct access; use the Windows app for others.'));
+}
+
 $('go').onclick = async () => {
   const urls = $('urls').value.split(/\s+/).filter(u => /^https?:\/\//i.test(u));
   if (!urls.length) return status(T('Hãy dán địa chỉ trang web.', 'Paste a web page address.'));
