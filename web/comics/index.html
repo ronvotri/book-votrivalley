@@ -6,7 +6,7 @@
 <title>Votri Valley Comics</title>
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <main>
@@ -30,7 +30,13 @@
     <div class="row small" data-list="pages"></div>
     <p class="count" id="count">Chưa có trang nào</p>
     <h2>Chia phần</h2>
-    <div class="row"><select id="sections"><option value="toc">Chia phần theo tập (mục lục)</option><option value="joined">Đọc liền từ đầu đến cuối</option><option value="split">Mỗi tập một file riêng</option></select></div>
+    <div class="row"><select id="sections"><option value="toc">Chia phần theo tập (mục lục)</option><option value="joined">Đọc liền từ đầu đến cuối</option><option value="split">Mỗi tập một file riêng</option><option value="smart">Chia tập thông minh</option></select></div>
+    <div id="smart" hidden>
+      <p class="tip" id="tip"></p>
+      <p class="field">Chia nhỏ giúp máy đọc sách mở và lật trang nhanh hơn.</p>
+      <div class="each"><span>Số tập mỗi file</span><button type="button" class="soft" id="less">−</button><input type="number" id="each" min="1" inputmode="numeric"><button type="button" class="soft" id="more">+</button><button type="button" class="soft" id="usebest">Dùng gợi ý</button></div>
+      <div id="plan"></div>
+    </div>
     <h2>Tên truyện</h2>
     <input type="text" id="title">
     <h2>Chất lượng</h2>
@@ -92,15 +98,13 @@
 <dialog id="news">
   <h2>🆕 Có gì mới</h2>
   <ul>
-    <li>Bản đầu tiên: chuyển ảnh, PDF, CBZ thành truyện</li>
-    <li>Ghép nhiều tập, đổi bìa, chia phần theo tập</li>
-    <li>Giao diện Tiếng Việt / English</li>
+    <li>Chia tập thông minh: gợi ý số tập mỗi file cho truyện dài</li>
   </ul>
   <div class="row"><button type="button" class="soft" id="seen">Đã hiểu</button></div>
 </dialog>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
-<script src="i18n.js?v=2"></script>
-<script src="comic.js?v=3"></script>
-<script src="app.js?v=3"></script>
+<script src="i18n.js?v=3"></script>
+<script src="comic.js?v=4"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

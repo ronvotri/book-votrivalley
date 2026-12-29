@@ -61,7 +61,7 @@ async function collect(files, skipped) {
         const zip = await JSZip.loadAsync(file);
         const names = /\.epub$/i.test(file.name) ? await epubImages(zip)
           : Object.keys(zip.files).filter(n => IMAGE.test(n) && !n.startsWith('__MACOSX')).sort(byPath);
-        for (const name of names) out.push({ label: `${file.name} › ${name.split('/').pop()}`, volume: volume ?? stem(file.name), bytes: () => zip.file(name).async('uint8array') });
+        for (const name of names) out.push({ label: `${file.name} › ${name.split('/').pop()}`, volume: volume ?? stem(file.name), size: zip.file(name)._data?.uncompressedSize || 0, bytes: () => zip.file(name).async('uint8array') });
       } else if (/\.pdf$/i.test(file.name)) {
         const pdfjs = await loadPdfjs();
         const doc = await pdfjs.getDocument({ data: await file.arrayBuffer(), isEvalSupported: false }).promise;
@@ -73,7 +73,7 @@ async function collect(files, skipped) {
           return canvas;
         } });
       } else {
-        out.push({ label: parts.length > 1 ? `${parts.at(-2)} / ${file.name}` : file.name, volume: volume ?? (folder || 'Truyện'), bytes: async () => new Uint8Array(await file.arrayBuffer()) });
+        out.push({ label: parts.length > 1 ? `${parts.at(-2)} / ${file.name}` : file.name, volume: volume ?? (folder || 'Truyện'), size: file.size, bytes: async () => new Uint8Array(await file.arrayBuffer()) });
       }
     } catch (error) {
       console.error(error);
@@ -82,6 +82,37 @@ async function collect(files, skipped) {
   }
   return out;
 }
+
+// ---------- Chia tập thông minh ----------
+const TARGET = 300 * 1048576;  // mỗi file cỡ này thì trình duyệt còn đủ bộ nhớ và máy đọc sách mở nhanh
+const volumesOf = pages => {
+  const groups = new Map();
+  for (const p of pages) (groups.get(p.volume) || groups.set(p.volume, []).get(p.volume)).push(p);
+  return [...groups.values()];
+};
+/** Ước dung lượng ra của từng tập: nén thử vài trang rải đều để lấy tỉ lệ, rồi nhân với dung lượng gốc. */
+async function volumeSizes(volumes, o) {
+  const pages = volumes.flat();
+  const picks = pages.length > 8 ? Array.from({ length: 8 }, (_, i) => pages[Math.floor(i * (pages.length - 1) / 7)]) : pages;
+  let before = 0, after = 0, count = 0;
+  for (const page of picks) {
+    try {
+      const got = await render(page, o);
+      before += got.size;
+      after += got.parts.reduce((s, p) => s + p.data.length, 0);
+      count++;
+    } catch (error) {
+      console.error(error);
+    }
+  }
+  if (!count) throw new Error('Không đọc được ảnh nào.');
+  return volumes.map(v => v.reduce((s, p) => s + (p.size && before ? p.size * after / before : after / count), 0));
+}
+const suggestEach = sizes => Math.max(1, Math.floor(TARGET / Math.max(1, sizes.reduce((a, b) => a + b, 0) / sizes.length)));
+/** Gộp mỗi `each` tập thành một phần → [[từ tập, đến tập, trang]], đếm tập từ 1. */
+const bundle = (volumes, each) => Array.from({ length: Math.ceil(volumes.length / each) }, (_, k) =>
+  [k * each + 1, Math.min((k + 1) * each, volumes.length), volumes.slice(k * each, (k + 1) * each).flat()]);
+const span = (a, b) => b > a ? `${a}-${b}` : `${a}`;
 
 const newCanvas = (w, h) => Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(w)), height: Math.max(1, Math.round(h)) });
 const toBytes = (canvas, type, quality) => new Promise((done, fail) => canvas.toBlob(
