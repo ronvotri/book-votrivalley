@@ -111,6 +111,7 @@ PATTERNS = [(re.compile(a, re.S), b) for a, b in (
     (r'Phần (\d+) \(tập ([\d-]+)\)', r'Part \1 (vol \2)'),
     (r'(\d+) tập, khoảng (.*)\. Gợi ý: (\d+) tập mỗi file\.', r'\1 volumes, about \2. Suggested: \3 per file.'),
     (r'(\d+) tập, khoảng (.*)\. Đủ nhỏ để gộp một file\.', r'\1 volumes, about \2. Small enough for one file.'),
+    (r'(\d+) phần, (\d+) trang\. Ảnh gốc: (.*)', r'\1 parts, \2 pages. Originals: \3'),
     (r'(.*) \(ghép\)', r'\1 (merged)'), (r'Không đọc được: (.*)', r'Could not read: \1'),
     (r'Đã có bản mới (.*)\. Cập nhật ngay\? App sẽ tự khởi động lại\.', r'Version \1 is out. Update now? The app will restart.'),
     (r'Đã có bản mới (.*)\. Mở trang tải về\?', r'Version \1 is out. Open the download page?'),
