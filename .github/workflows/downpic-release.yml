@@ -1,0 +1,43 @@
+name: Phát hành VotriValley DownPic
+on:
+  push:
+    tags: ['downpic-v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - name: Cài công cụ
+        run: pip install -r requirements.txt pyinstaller
+      - name: Đóng gói
+        shell: bash
+        run: pyinstaller --noconfirm --onefile --windowed --name "VotriValley DownPic" --icon assets/icon.ico --add-data "assets;assets" --collect-all customtkinter --collect-all pypdfium2 --collect-all pypdfium2_raw gui.py
+      - name: Chạy thử bản đóng gói
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory trang | Out-Null
+          python -c "from PIL import Image; [Image.new('RGB',(600,900),c).save(f'trang/{c}.jpg') for c in ('red','blue','white')]; open('trang/index.html','w').write(''.join(f'<img src={c}.jpg>' for c in ('red','blue','white')))"
+          $server = Start-Process python -ArgumentList "-m","http.server","8765","--bind","127.0.0.1","--directory","trang" -PassThru
+          Start-Sleep 3
+          $p = Start-Process "dist\VotriValley DownPic.exe" -ArgumentList "--cli","http://127.0.0.1:8765/index.html","--out","ra" -PassThru -Wait
+          Stop-Process -Id $server.Id
+          if ($p.ExitCode -ne 0) { throw "exe loi $($p.ExitCode)" }
+          if ((Get-ChildItem ra -Recurse -File).Count -ne 3) { throw 'khong tai du 3 anh' }
+          Copy-Item "dist\VotriValley DownPic.exe" "VotriValley-DownPic.exe"
+      - name: Đăng bản phát hành
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > notes.md <<'NOTES'
+          Tải tất cả ảnh (và PDF nhúng) từ trang web. Cần máy có sẵn Chrome, Edge hoặc Brave.
+
+          **Windows:** tải `VotriValley-DownPic.exe` rồi bấm đúp để chạy, không cần cài. Nếu Windows cảnh báo, chọn *More info* → *Run anyway* (app chưa có chữ ký số).
+
+          **Báo lỗi / góp ý:** https://discord.gg/z36Hb9775K
+          NOTES
+          gh release create "$GITHUB_REF_NAME" VotriValley-DownPic.exe --title "VotriValley DownPic ${GITHUB_REF_NAME#downpic-v}" --latest=false --notes-file notes.md

@@ -1,0 +1,14 @@
+# chỉ đưa mã nguồn của app lên, mọi thứ khác ở lại trên máy
+*
+!.gitignore
+!.github/
+!.github/**
+!README.md
+!requirements.txt
+!gui.py
+!hub.py
+!lienket.py
+!update.py
+!assets/
+!assets/**
+!tai_anh_web.py
