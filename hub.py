@@ -1,5 +1,8 @@
 """Nút "VotriValley Apps": mở app đã có trên máy, hoặc dẫn tới chỗ tải. Cùng một file cho mọi app."""
 import json
+import urllib.request
+import threading
+import re
 import os
 import subprocess
 import sys
@@ -15,6 +18,30 @@ STORE = Path(os.environ.get('APPDATA', Path.home())) / 'VotriValley' / 'apps.jso
 RELEASES = 'https://github.com/ronvotri/book-votrivalley/releases'
 SITE = 'https://ronvotri.github.io/book-votrivalley/'
 ASSETS = Path(getattr(sys, '_MEIPASS', Path(__file__).parent)) / 'assets'
+
+
+# file tải thẳng của bản Windows: (đầu thẻ phát hành, tên file)
+FILES = {'books': ('v', 'VotriValleyBooks-Windows.zip'), 'comics': ('comics-v', 'VotriValleyComics-Windows.zip'),
+         'cleaner': ('removead-v', 'VotriValley-RemoveAD.exe'), 'downloader': ('downpic-v', 'VotriValley-DownPic.exe')}
+API = 'https://api.github.com/repos/ronvotri/book-votrivalley/releases?per_page=100'
+
+
+def direct_link(app_id):
+    """Link tải thẳng của bản mới nhất, hoặc None nếu không hỏi được GitHub."""
+    prefix, asset = FILES[app_id]
+    try:
+        request = urllib.request.Request(API, headers={'User-Agent': 'VotriValleyApps'})
+        with urllib.request.urlopen(request, timeout=6) as r:
+            mine = [d for d in json.load(r) if d['tag_name'].startswith(prefix) and not d.get('draft')]
+        newest = max(mine, key=lambda d: tuple(int(x) for x in re.findall(r'\d+', d['tag_name'])))
+        return next(a['browser_download_url'] for a in newest['assets'] if a['name'] == asset)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, StopIteration):
+        return None
+
+
+def download(app_id, page):
+    """Trình duyệt tải luôn file; lỗi mạng thì mở trang phát hành."""
+    threading.Thread(target=lambda: webbrowser.open(direct_link(app_id) or page), daemon=True).start()
 
 
 def picture(name, size):
@@ -120,6 +147,6 @@ def show(parent, english, current):
             elif path:
                 action(row, T('Mở', 'Open'), lambda p=path: (d.destroy(), launch(p)), True).pack(side='right', padx=12)
             else:
-                action(row, T('Tải về', 'Download'), lambda u=page: webbrowser.open(u), True).pack(side='right', padx=12)
+                action(row, T('Tải về', 'Download'), lambda i=app_id, u=page: download(i, u), True).pack(side='right', padx=12)
 
     draw()
