@@ -31,6 +31,47 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   $('go').textContent = t(tab === 'make' ? '▶ Tạo truyện' : '▶ Ghép truyện');
 });
 
+// gợi ý chia tập: tính lại khi danh sách hoặc chất lượng đổi
+let plan = { volumes: [], sizes: [], best: 1 }, planTimer = 0, planRound = 0;
+const perFile = () => Math.max(1, Math.min(Math.floor(+$('each').value) || plan.best, Math.max(1, plan.volumes.length)));
+function showPlan() {
+  const rows = plan.volumes.length > 1 ? bundle(plan.volumes, perFile()).map(([a, b], k) => {
+    const size = plan.sizes.slice(a - 1, b).reduce((x, y) => x + y, 0);
+    return Object.assign(document.createElement('div'), { textContent: t(`Phần ${k + 1}: tập ${span(a, b)} · khoảng ${human(size)}`) });
+  }) : [];
+  $('plan').replaceChildren(...rows);
+}
+function planSoon() {
+  $('smart').hidden = $('sections').value !== 'smart';
+  clearTimeout(planTimer);
+  if (!$('smart').hidden) planTimer = setTimeout(recount, 200);
+}
+async function recount() {
+  const round = ++planRound, volumes = volumesOf(pages);
+  plan = { volumes, sizes: [], best: 1 };
+  showPlan();
+  if (volumes.length < 2) { $('tip').textContent = t('Thêm thư mục có nhiều tập để xem gợi ý chia.'); return; }
+  $('tip').textContent = t('Đang ước dung lượng...');
+  try {
+    const sizes = await volumeSizes(volumes, options());
+    if (round !== planRound) return;
+    const best = suggestEach(sizes), total = human(sizes.reduce((a, b) => a + b, 0));
+    plan = { volumes, sizes, best };
+    $('each').value = Math.min(best, volumes.length);
+    $('tip').textContent = t(best < volumes.length ? `${volumes.length} tập, khoảng ${total}. Gợi ý: ${best} tập mỗi file.`
+      : `${volumes.length} tập, khoảng ${total}. Đủ nhỏ để gộp một file.`);
+    showPlan();
+  } catch (error) {
+    if (round === planRound) $('tip').textContent = t(error.message);
+  }
+}
+$('each').oninput = showPlan;
+$('less').onclick = () => { $('each').value = Math.max(1, perFile() - 1); showPlan(); };
+$('more').onclick = () => { $('each').value = Math.min(perFile() + 1, Math.max(1, plan.volumes.length)); showPlan(); };
+$('usebest').onclick = () => { $('each').value = plan.best; showPlan(); };
+for (const id of ['sections', 'preset', 'gray', 'crop', 'split', 'webtoon']) $(id).addEventListener('change', planSoon);
+$('sections').value === 'smart' && setTimeout(planSoon);
+
 function show(id, selected = []) {
   const list = id === 'pages' ? pages : books;
   $(id).replaceChildren(...list.map((x, i) => new Option(id === 'pages' ? t(x.label) : x.name, i, false, selected.includes(i))));
@@ -39,6 +80,7 @@ function show(id, selected = []) {
     $('count').textContent = pages.length ? t(`${pages.length} trang · ${volumes} tập`) : t('Chưa có trang nào');
     const title = pages.length ? pages[0].root : '';
     if ($('title').value === suggested) $('title').value = suggested = title;
+    planSoon();
   } else {
     const title = books.length ? `${stem(books[0].name)} ${UI === 'en' ? '(merged)' : '(ghép)'}` : '';
     if ($('jointitle').value === joinSuggested) $('jointitle').value = joinSuggested = title;
@@ -140,11 +182,16 @@ async function output(done, title, formats, rtl, marks) {
 
 async function make(formats) {
   const o = options(), mode = $('sections').value, title = $('title').value.trim() || pages[0].root || 'Truyện';
-  const groups = new Map();
+  let groups = new Map();
   for (const p of pages) {
     const key = mode === 'split' ? p.volume : '';
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(p);
+  }
+  if (mode === 'smart') {
+    const volumes = volumesOf(pages);
+    const parts = bundle(volumes, plan.volumes.length > 1 ? perFile() : Math.max(1, volumes.length));
+    if (parts.length > 1) groups = new Map(parts.map(([a, b, list], k) => [t(`Phần ${k + 1} (tập ${span(a, b)})`), list]));
   }
   let index = 0;
   const total = pages.length, skipped = [];
@@ -157,7 +204,7 @@ async function make(formats) {
       if (!cover) index++;
       try {
         const got = await render(page, o, cover);
-        if (!cover && mode === 'toc' && page.volume !== last) { marks.push([marks.length ? done.length : 0, page.volume]); last = page.volume; }
+        if (!cover && (mode === 'toc' || mode === 'smart') && page.volume !== last) { marks.push([marks.length ? done.length : 0, page.volume]); last = page.volume; }
         done.push(...got.parts);
       } catch (error) {
         console.error(error);
@@ -234,10 +281,11 @@ $('go').onclick = async () => {
 };
 
 // hiện một lần sau mỗi bản cập nhật
-const VERSION = '1.0';
-if (localStorage.getItem('comics.seen') !== VERSION) $('news').showModal();
+const VERSION = '1.1';
+const NEWS_ID = VERSION;  // đổi mỗi lần có tin mới
+if (localStorage.getItem('comics.seen') !== NEWS_ID) $('news').showModal();
 $('seen').onclick = () => $('news').close();
-$('news').addEventListener('close', () => localStorage.setItem('comics.seen', VERSION));
+$('news').addEventListener('close', () => localStorage.setItem('comics.seen', NEWS_ID));
 
 $('discord').onclick = () => window.open('https://discord.gg/z36Hb9775K', '_blank', 'noopener');
 $('donate').onclick = () => $('support').showModal();

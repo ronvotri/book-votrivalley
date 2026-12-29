@@ -2,6 +2,10 @@
 const UI = localStorage.getItem('ui') === 'en' ? 'en' : 'vi';
 const EN = {
   '🆕 Có gì mới': "🆕 What's new", 'Đã hiểu': 'Got it',
+  'Chia tập thông minh': 'Smart split', 'Chia tập thông minh: gợi ý số tập mỗi file cho truyện dài': 'Smart split: suggests volumes per file for long series',
+  'Chia nhỏ giúp máy đọc sách mở và lật trang nhanh hơn.': 'Smaller files open and turn pages faster on e-readers.',
+  'Số tập mỗi file': 'Volumes per file', 'Dùng gợi ý': 'Use suggestion', 'Đang ước dung lượng...': 'Estimating size...',
+  'Thêm thư mục có nhiều tập để xem gợi ý chia.': 'Add a folder with several volumes to see a suggestion.',
   'Bản đầu tiên: chuyển ảnh, PDF, CBZ thành truyện': 'First release: turn images, PDF and CBZ into comics',
   'Ghép nhiều tập, đổi bìa, chia phần theo tập': 'Merge volumes, change covers, parts by volume',
   'Giao diện Tiếng Việt / English': 'Vietnamese / English interface',
@@ -29,6 +33,9 @@ const EN = {
   'Trình duyệt này không chọn được thư mục, hãy chọn nhiều file.': 'This browser cannot pick folders. Choose multiple files instead.',
 };
 const PATTERNS = [
+  [/^Phần (\d+): tập ([\d-]+) · khoảng (.+)$/, 'Part $1: vol $2 · about $3'], [/^Phần (\d+) \(tập ([\d-]+)\)$/, 'Part $1 (vol $2)'],
+  [/^(\d+) tập, khoảng (.+)\. Gợi ý: (\d+) tập mỗi file\.$/, '$1 volumes, about $2. Suggested: $3 per file.'],
+  [/^(\d+) tập, khoảng (.+)\. Đủ nhỏ để gộp một file\.$/, '$1 volumes, about $2. Small enough for one file.'],
   [/^(\d+) trang · (\d+) tập$/, '$1 pages · $2 volumes'], [/^Tập (\d+)$/, 'Volume $1'],
   [/^Xử lý ảnh (\d+\/\d+)$/, 'Processing image $1'], [/^Ghép trang (\d+\/\d+)$/, 'Merging page $1'],
   [/^Đang tạo (\w+)\.\.\.$/, 'Creating $1...'], [/^Tải (.+)$/, 'Download $1'], [/^Bỏ qua: (.+)$/, 'Skipped: $1'],
