@@ -46,9 +46,12 @@
 #slider { flex:1; min-width:0; accent-color:var(--green); }
 #where { font-size:12px; min-width:64px; text-align:center; }
 #reader.clean .bar { display:none; }
-#player { display:flex; justify-content:center; align-items:center; gap:8px; padding:10px 4px; background:var(--card); border-top:1px solid var(--line); }
+#player { display:flex; justify-content:center; align-items:center; gap:6px; padding:10px 4px; background:var(--card); border-top:1px solid var(--line); }
 #player[hidden] { display:none; }
 #player button { flex:none; width:48px; height:48px; border-radius:50%; border:1px solid var(--line); background:var(--soft); color:var(--ink); font-size:20px; cursor:pointer; }
+#player button { width:42px; height:42px; }
+#voicelist button { display:block; width:100%; margin:0 0 8px; padding:12px; border:1px solid var(--line); border-radius:12px; background:var(--soft); color:var(--ink); font:inherit; cursor:pointer; }
+#voicelist button.on { background:var(--green); color:#fff; }
 #player #p-play { width:62px; height:62px; border:0; background:var(--green); color:#fff; font-size:26px; }
 #player #p-rate, #player #p-sleep { font-size:14px; font-weight:700; }
 #player #p-sleep.on { background:var(--green); color:#fff; }
