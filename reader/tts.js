@@ -12,8 +12,21 @@ const speech = (() => {
     return list.sort((a, b) => better(b.name) - better(a.name));
   };
 
+  // Tối đa 5 giọng một ngôn ngữ. Một giọng có bản tải sẵn và bản cần mạng thì chỉ giữ một: có mạng lấy bản hay hơn.
+  const base = name => name.replace(' · network', '').replace(/-(local|network)$/, '').replace(/\s*\(.*\)$/, '');
+  function best(lang) {
+    const chosen = new Map();
+    for (const voice of voices().filter(v => v.lang.toLowerCase().startsWith(lang))) {
+      const key = base(voice.name), old = chosen.get(key);
+      const online = /network|online/i.test(voice.name), usable = navigator.onLine || !online;
+      if (usable && (!old || (!navigator.onLine && /network|online/i.test(old.name)))) chosen.set(key, voice);
+    }
+    return [...chosen.values()].slice(0, 5).map((v, i) => ({ ...v,
+      label: /-x-|^[a-z]{2}[-_]/i.test(v.name) ? T(`Giọng ${i + 1}`, `Voice ${i + 1}`) : base(v.name).replace(/^Microsoft\s+|\s+Online$/g, '') }));
+  }
+
   function pick(lang) {
-    const mine = voices().filter(v => v.lang.toLowerCase().startsWith(lang));
+    const mine = best(lang);
     return mine.find(v => v.name === prefs.voice) || mine[0];
   }
 
@@ -173,5 +186,5 @@ const speech = (() => {
     else if ((command === 'pause') !== paused) pause();
   };
 
-  return { voices, start, stop, pause, skip, restart, sleep, get on() { return on; }, get paused() { return paused; } };
+  return { best, start, stop, pause, skip, restart, sleep, get on() { return on; }, get paused() { return paused; } };
 })();
