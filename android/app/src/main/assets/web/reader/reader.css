@@ -18,6 +18,11 @@
 #slider { flex:1; min-width:0; accent-color:var(--green); }
 #where { font-size:12px; min-width:64px; text-align:center; }
 #reader.clean .bar { display:none; }
+#player { display:flex; justify-content:center; align-items:center; gap:14px; padding:10px; background:var(--card); border-top:1px solid var(--line); }
+#player[hidden] { display:none; }
+#player button { width:52px; height:52px; border-radius:50%; border:1px solid var(--line); background:var(--soft); color:var(--ink); font-size:20px; cursor:pointer; }
+#player #p-play { width:66px; height:66px; border:0; background:var(--green); color:#fff; font-size:26px; }
+#player #p-rate { font-size:15px; font-weight:700; }
 #view { flex:1; min-height:0; overflow:auto; outline:none; -webkit-overflow-scrolling:touch; }
 #content { min-height:100%; }
 #content.text { max-width:720px; margin:0 auto; padding:20px 22px 40px; font-size:var(--size, 19px); line-height:1.75; overflow-wrap:break-word; }

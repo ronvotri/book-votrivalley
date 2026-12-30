@@ -249,7 +249,17 @@ window.onpopstate = close;
 $('back').onclick = () => history.back();
 $('next').onclick = () => { speech.stop(); turn(1); };
 $('prev').onclick = () => { speech.stop(); turn(-1); };
-$('listen').onclick = () => speech.toggle();
+$('listen').onclick = () => (speech.on ? speech.stop() : speech.start());
+$('p-play').onclick = () => speech.pause();
+$('p-back').onclick = () => speech.skip(-1);
+$('p-fwd').onclick = () => speech.skip(1);
+$('p-stop').onclick = () => speech.stop();
+$('p-rate').onclick = () => {
+  const rates = [0.8, 1, 1.25, 1.5, 2];
+  prefs.rate = rates[(rates.indexOf(prefs.rate || 1) + 1) % rates.length];
+  savePrefs();
+  speech.restart();
+};
 $('view').onscroll = () => remember(true);
 $('view').onclick = e => {
   if (!now || String(window.getSelection())) return;
