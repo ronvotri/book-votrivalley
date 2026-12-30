@@ -127,6 +127,7 @@ async function read(id) {
     $('title').textContent = book.name;
     history.pushState({ reading: true }, '');
     apply();
+    $('listen').hidden = data.kind !== 'text';
     const last = book.progress || { at: 0, frac: 0 };
     await go(Math.min(last.at, data.count - 1), last.frac);
     $('view').focus();
@@ -229,6 +230,7 @@ window.turnPage = step => turn(step);
 
 function close() {
   if (!now && $('reader').hidden) return;
+  speech.stop();
   if (now) {
     remember();
     release(now.urls);
@@ -245,8 +247,9 @@ function close() {
 
 window.onpopstate = close;
 $('back').onclick = () => history.back();
-$('next').onclick = () => turn(1);
-$('prev').onclick = () => turn(-1);
+$('next').onclick = () => { speech.stop(); turn(1); };
+$('prev').onclick = () => { speech.stop(); turn(-1); };
+$('listen').onclick = () => speech.toggle();
 $('view').onscroll = () => remember(true);
 $('view').onclick = e => {
   if (!now || String(window.getSelection())) return;
@@ -313,7 +316,16 @@ $('mark').onclick = () => {
   remember();
 };
 $('tocclose').onclick = () => $('toc').close();
-$('setopen').onclick = () => $('settings').showModal();
+$('setopen').onclick = () => {
+  const list = speech.voices().filter(v => /^(vi|en)/i.test(v.lang));
+  $('voice').replaceChildren(new Option(T('Giọng đọc: tự chọn giọng hay nhất', 'Voice: best available'), ''),
+    ...list.map(v => new Option(`${v.name} (${v.lang})`, v.name)));
+  $('voice').value = list.some(v => v.name === prefs.voice) ? prefs.voice : '';
+  $('rate').value = String(prefs.rate || 1);
+  $('settings').showModal();
+};
+$('voice').onchange = () => { prefs.voice = $('voice').value; savePrefs(); speech.restart(); };
+$('rate').onchange = () => { prefs.rate = Number($('rate').value); savePrefs(); speech.restart(); };
 $('setclose').onclick = () => $('settings').close();
 
 function change(update) {
