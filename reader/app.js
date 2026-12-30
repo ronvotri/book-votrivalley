@@ -1,4 +1,8 @@
 // Tủ sách và màn hình đọc. Sách và tiến trình nằm trong IndexedDB của máy.
+if (!Element.prototype.replaceChildren) {
+  Element.prototype.replaceChildren = function (...nodes) { this.textContent = ''; this.append(...nodes); };
+}
+
 const db = new Promise((done, fail) => {
   const request = indexedDB.open('votrivalley-reader', 1);
   request.onupgradeneeded = () => {
@@ -202,6 +206,7 @@ async function go(at, frac = 0) {
   session.urls = urls;
   session.at = at;
   $('content').replaceChildren(node);
+  if (typeof notes !== 'undefined') notes.paint();
   const view = $('view');
   view.scrollTop = frac * Math.max(0, view.scrollHeight - view.clientHeight);
   remember();
@@ -268,7 +273,8 @@ function close() {
   $('reader').hidden = true;
   $('library').hidden = false;
   document.body.classList.remove('reading');
-  for (const id of ['toc', 'settings']) if ($(id).open) $(id).close();
+  for (const id of ['toc', 'settings', 'notedlg']) if ($(id).open) $(id).close();
+  $('selbar').hidden = true;
   shelf();
 }
 
@@ -281,6 +287,7 @@ $('p-play').onclick = () => speech.pause();
 $('p-back').onclick = () => speech.skip(-1);
 $('p-fwd').onclick = () => speech.skip(1);
 $('p-stop').onclick = () => speech.stop();
+$('p-sleep').onclick = () => speech.sleep();
 $('p-rate').onclick = () => {
   const rates = [0.8, 1, 1.25, 1.5, 2];
   prefs.rate = rates[(rates.indexOf(prefs.rate || 1) + 1) % rates.length];
@@ -290,6 +297,8 @@ $('p-rate').onclick = () => {
 $('view').onscroll = () => remember(true);
 $('view').onclick = e => {
   if (!now || String(window.getSelection())) return;
+  const marked = e.target.closest('mark');
+  if (marked) return notes.edit(marked.dataset.id);
   const x = e.clientX / window.innerWidth;
   const forward = now.book.rtl ? x < 0.3 : x > 0.7;
   const backward = now.book.rtl ? x > 0.7 : x < 0.3;
@@ -336,6 +345,7 @@ $('tocopen').onclick = () => {
   const current = toc.filter(([i]) => i <= at).pop();
   $('tocmarks').replaceChildren(...book.marks.map(m => entry(`🔖 ${m.label}`, () => go(m.at, m.frac))));
   $('toclist').replaceChildren(...toc.map(item => entry(item[1] || `${item[0] + 1}`, () => go(item[0]), item === current)));
+  $('tocnotes').replaceChildren(...(book.notes || []).map(n => entry(`🖍 ${n.text.slice(0, 80)}${n.note ? ` — ${n.note.slice(0, 80)}` : ''}`, () => notes.show(n))));
   if (!toc.length) $('toclist').append(Object.assign(document.createElement('p'), { textContent: T('Sách này không có mục lục.', 'This book has no contents.') }));
   $('toc').showModal();
 };
@@ -381,8 +391,8 @@ $('direction').onchange = () => change(() => { now.book.rtl = $('direction').val
 
 $('export').onclick = async () => {
   $('menu').close();
-  const books = (await allBooks()).filter(b => b.opened).map(({ file, size, progress, percent, marks, opened, rtl }) =>
-    ({ file, size, progress, percent, marks, opened, rtl }));
+  const books = (await allBooks()).filter(b => b.opened).map(({ file, size, progress, percent, marks, notes: list, opened, rtl }) =>
+    ({ file, size, progress, percent, marks, notes: list, opened, rtl }));
   if (!books.length) return say('Chưa có tiến trình nào để xuất.', 'Nothing to export yet.');
   const text = JSON.stringify({ app: 'votrivalley-reader', books }, null, 1);
   if (window.Android) {
@@ -408,7 +418,7 @@ $('import').onchange = async e => {
       if (!book || (book.opened || 0) >= item.opened) continue;  // giữ tiến trình mới hơn
       const marks = (Array.isArray(item.marks) ? item.marks : []).map(m => ({ at: Number(m.at) || 0, frac: Number(m.frac) || 0, label: String(m.label) }));
       Object.assign(book, { progress: { at: Number(item.progress?.at) || 0, frac: Number(item.progress?.frac) || 0 },
-        percent: Number(item.percent) || 0, marks, opened: Number(item.opened) || 0, rtl: !!item.rtl });
+        percent: Number(item.percent) || 0, marks, notes: notes.clean(item.notes), opened: Number(item.opened) || 0, rtl: !!item.rtl });
       await putBook(book);
       done += 1;
     }
