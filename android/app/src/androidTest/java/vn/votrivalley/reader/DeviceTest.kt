@@ -1,5 +1,6 @@
 package vn.votrivalley.reader
 
+import android.app.NotificationManager
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
@@ -53,6 +54,35 @@ class DeviceTest {
         scenario.onActivity { it.web.evaluateJavascript(script) { value -> answer = value ?: ""; done.countDown() } }
         done.await(10, TimeUnit.SECONDS)
         return answer.trim('"')
+    }
+
+    @Test fun showsPlayerNotification() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            var ready = ""
+            for (i in 1..60) {
+                Thread.sleep(500)
+                ready = eval(scenario, "typeof speech + '-' + document.readyState")
+                if (ready == "object-complete") break
+            }
+            assertEquals("object-complete", ready)
+            var shown = false
+            val look = {
+                scenario.onActivity { activity ->
+                    shown = activity.getSystemService(NotificationManager::class.java)
+                        .activeNotifications.any { it.id == PLAYER_NOTE }
+                }
+            }
+            eval(scenario, "window.Android.player('Thử', true)")
+            Thread.sleep(3000)
+            look()
+            assertEquals(true, shown)
+            eval(scenario, "window.Android.player('Thử', false)")
+            Thread.sleep(1000)
+            eval(scenario, "window.Android.playerStop()")
+            Thread.sleep(2000)
+            look()
+            assertEquals(false, shown)
+        }
     }
 
     @Test fun addsAndOpensBooks() {

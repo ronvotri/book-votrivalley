@@ -5,6 +5,7 @@ const speech = (() => {
   // giọng nghe tự nhiên hơn thì đứng trước
   const better = name => (/natural|neural|online/i.test(name) ? 3 : /enhanced|premium|nâng cao|network/i.test(name) ? 2 : /google/i.test(name) ? 1 : 0);
   let queue = [], at = 0, on = false, paused = false, turn = 0;
+  let timer = null, until = 0, mode = 0;  // hẹn giờ tắt: số phút hoặc 'chapter'
 
   const voices = () => {
     const list = android ? JSON.parse(window.Android.voices()) : (window.speechSynthesis?.getVoices() || []).map(v => ({ name: v.name, lang: v.lang, raw: v }));
@@ -59,7 +60,9 @@ const speech = (() => {
 
   async function next() {
     if (!on || paused || !now) return;
+    if (until && Date.now() >= until) return ring();
     if (at >= queue.length) {
+      if (mode === 'chapter') return ring();
       if (now.at + 1 >= now.data.count) return stop();
       await go(now.at + 1, 0);
       if (!on || !now) return;
@@ -80,17 +83,47 @@ const speech = (() => {
     else window.speechSynthesis?.cancel();
   }
 
+  function setSleep(value) {
+    clearTimeout(timer);
+    mode = value;
+    until = typeof value === 'number' && value ? Date.now() + value * 60000 : 0;
+    if (until) timer = setTimeout(ring, value * 60000);
+  }
+
+  // hết giờ thì tạm dừng, bấm phát là đọc tiếp
+  function ring() {
+    if (!on) return;
+    setSleep(0);
+    paused = true;
+    silence();
+    panel();
+  }
+
+  function sleep() {
+    const choices = [0, 15, 30, 60, 'chapter'];
+    setSleep(choices[(choices.indexOf(mode) + 1) % choices.length]);
+    panel();
+  }
+
   // thanh phát: nút phát/tạm dừng đổi hình theo trạng thái
   function panel() {
     $('player').hidden = !on;
     $('p-play').textContent = paused ? '▶' : '⏸';
     $('p-rate').textContent = `${prefs.rate || 1}×`;
+    $('p-sleep').textContent = mode === 'chapter' ? T('Hết chương', 'Chapter') : mode ? `${mode}′` : '⏲';
+    $('p-sleep').classList.toggle('on', !!mode);
     $('listen').classList.toggle('on', on);
+    // app Android: thông báo có nút phát, giữ đọc khi khóa màn hình
+    if (window.Android?.player) {
+      if (on) window.Android.player(now?.book.name || 'VotriValley Reader', !paused);
+      else window.Android.playerStop();
+    }
   }
 
   function stop() {
     if (!on) return;
     on = paused = false;
+    setSleep(0);
     silence();
     highlight(null);
     panel();
@@ -133,5 +166,12 @@ const speech = (() => {
     if (on && !paused) { silence(); next(); }
   };
 
-  return { voices, start, stop, pause, skip, restart, get on() { return on; }, get paused() { return paused; } };
+  window.playerCommand = command => {
+    if (command === 'stop') stop();
+    else if (command === 'next') skip(1);
+    else if (command === 'prev') skip(-1);
+    else if ((command === 'pause') !== paused) pause();
+  };
+
+  return { voices, start, stop, pause, skip, restart, sleep, get on() { return on; }, get paused() { return paused; } };
 })();

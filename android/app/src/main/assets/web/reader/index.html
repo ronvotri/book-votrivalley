@@ -54,6 +54,7 @@
     <button type="button" id="p-fwd" title="Tới một đoạn">⏭</button>
     <button type="button" id="p-stop" title="Dừng hẳn">⏹</button>
     <button type="button" id="p-rate" title="Tốc độ đọc">1×</button>
+    <button type="button" id="p-sleep" title="Hẹn giờ tắt">⏲</button>
   </div>
   <div class="bar bottom-bar">
     <button type="button" id="prev">‹</button>
@@ -61,11 +62,19 @@
     <span id="where"></span>
     <button type="button" id="next">›</button>
   </div>
+  <div id="selbar" hidden><button type="button" data-color="yellow" title="Tô vàng"></button><button type="button" data-color="green" title="Tô xanh"></button><button type="button" data-color="pink" title="Tô hồng"></button><button type="button" title="Ghi chú">📝</button></div>
 </section>
+
+<dialog id="notedlg">
+  <blockquote id="quote"></blockquote>
+  <textarea id="notetext" rows="4" maxlength="2000"></textarea>
+  <div class="row"><button type="button" class="soft" id="notesave" data-en="Save note">Lưu ghi chú</button><button type="button" class="soft" id="notedelete" data-en="Remove highlight">Bỏ tô màu</button><button type="button" class="soft" id="noteclose" data-en="Close">Đóng</button></div>
+</dialog>
 
 <dialog id="toc">
   <h2 data-en="Contents">Mục lục</h2>
   <div id="tocmarks"></div>
+  <div id="tocnotes"></div>
   <div id="toclist"></div>
   <div class="row"><button type="button" class="soft" id="tocclose" data-en="Close">Đóng</button></div>
 </dialog>
@@ -99,6 +108,7 @@
 <script src="books.js?v=1"></script>
 <script src="tts.js?v=1"></script>
 <script src="app.js?v=1"></script>
+<script src="notes.js?v=1"></script>
 <script src="../apps.js?v=4" data-app="reader" data-base="../"></script>
 </body>
 </html>

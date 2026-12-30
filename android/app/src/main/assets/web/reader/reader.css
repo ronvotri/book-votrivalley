@@ -41,11 +41,27 @@
 #slider { flex:1; min-width:0; accent-color:var(--green); }
 #where { font-size:12px; min-width:64px; text-align:center; }
 #reader.clean .bar { display:none; }
-#player { display:flex; justify-content:center; align-items:center; gap:14px; padding:10px; background:var(--card); border-top:1px solid var(--line); }
+#player { display:flex; justify-content:center; align-items:center; gap:8px; padding:10px 4px; background:var(--card); border-top:1px solid var(--line); }
 #player[hidden] { display:none; }
-#player button { width:52px; height:52px; border-radius:50%; border:1px solid var(--line); background:var(--soft); color:var(--ink); font-size:20px; cursor:pointer; }
-#player #p-play { width:66px; height:66px; border:0; background:var(--green); color:#fff; font-size:26px; }
-#player #p-rate { font-size:15px; font-weight:700; }
+#player button { flex:none; width:48px; height:48px; border-radius:50%; border:1px solid var(--line); background:var(--soft); color:var(--ink); font-size:20px; cursor:pointer; }
+#player #p-play { width:62px; height:62px; border:0; background:var(--green); color:#fff; font-size:26px; }
+#player #p-rate, #player #p-sleep { font-size:14px; font-weight:700; }
+#player #p-sleep.on { background:var(--green); color:#fff; }
+#content mark { color:inherit; border-radius:3px; cursor:pointer; }
+#content mark.yellow { background:#ffd84d80; }
+#content mark.green { background:#7fd08a80; }
+#content mark.pink { background:#ff8fb180; }
+#content mark.noted { border-bottom:2px dotted currentColor; }
+[data-theme=eink] #content mark { background:#ddd; }
+#selbar { position:fixed; left:50%; bottom:80px; transform:translateX(-50%); display:flex; gap:12px; padding:10px 14px; background:var(--card); border:1px solid var(--line); border-radius:30px; box-shadow:0 6px 18px #0004; z-index:5; }
+#selbar[hidden] { display:none; }
+#selbar button { width:38px; height:38px; border-radius:50%; border:1px solid var(--line); background:var(--soft); cursor:pointer; font-size:17px; }
+#selbar [data-color=yellow] { background:#ffd84d; }
+#selbar [data-color=green] { background:#7fd08a; }
+#selbar [data-color=pink] { background:#ff8fb1; }
+#quote { margin:0 0 10px; padding-left:10px; border-left:3px solid var(--green); text-align:left; font-size:14px; }
+#notetext { width:100%; box-sizing:border-box; border:1px solid var(--line); border-radius:12px; padding:10px; font:inherit; background:var(--field); color:var(--ink); }
+#tocnotes button { font-size:14px; }
 #view { flex:1; min-height:0; overflow:auto; outline:none; -webkit-overflow-scrolling:touch; }
 #content { min-height:100%; }
 #content.text { max-width:720px; margin:0 auto; padding:20px 22px 40px; font-size:var(--size, 19px); line-height:1.75; overflow-wrap:break-word; }
@@ -70,5 +86,5 @@ body.reading { overflow:hidden; padding:0; }
 #content .speaking { background:#2f7a4533; border-radius:4px; }
 [data-theme=eink] #content .speaking { background:none; text-decoration:underline; }
 #toc { max-height:80vh; }
-#toclist button, #tocmarks button { display:block; width:100%; text-align:left; border:0; border-bottom:1px solid var(--line); background:none; padding:11px 4px; font:inherit; color:inherit; cursor:pointer; }
+#toclist button, #tocmarks button, #tocnotes button { display:block; width:100%; text-align:left; border:0; border-bottom:1px solid var(--line); background:none; padding:11px 4px; font:inherit; color:inherit; cursor:pointer; }
 #toclist button.on { color:var(--green); font-weight:700; }

@@ -48,6 +48,7 @@ class MainActivity : Activity() {
     lateinit var web: WebView
     private var chooser: ValueCallback<Array<Uri>>? = null
     @Volatile private var reading = false
+    @Volatile private var listening = false
     private var tts: TextToSpeech? = null
     @Volatile private var voiceReady = false
 
@@ -84,6 +85,7 @@ class MainActivity : Activity() {
         }
         web.addJavascriptInterface(Bridge(), "Android")
         setContentView(web)
+        PlayerService.control = { command -> runOnUiThread { web.evaluateJavascript("window.playerCommand && playerCommand('$command')", null) } }
         tts = TextToSpeech(this) { status ->
             voiceReady = status == TextToSpeech.SUCCESS
             tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
@@ -115,6 +117,8 @@ class MainActivity : Activity() {
     private fun spoken(id: String) = runOnUiThread { web.evaluateJavascript("window.ttsDone && ttsDone(${id.toInt()})", null) }
 
     override fun onDestroy() {
+        PlayerService.control = null
+        stopService(Intent(this, PlayerService::class.java))
         tts?.shutdown()
         super.onDestroy()
     }
@@ -147,6 +151,26 @@ class MainActivity : Activity() {
             if (found != null) engine.voice = found else engine.language = Locale("vi", "VN")
             engine.setSpeechRate(rate)
             engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "$id")
+        }
+
+        /** Đang nghe: chạy dịch vụ nền, cho màn hình tắt được. */
+        @JavascriptInterface
+        fun player(title: String, playing: Boolean) = runOnUiThread {
+            listening = true
+            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            try {
+                startForegroundService(Intent(this@MainActivity, PlayerService::class.java)
+                    .putExtra("title", title).putExtra("playing", playing))
+            } catch (e: Exception) {
+                // Android không cho bật từ nền thì vẫn đọc khi app đang mở
+            }
+        }
+
+        @JavascriptInterface
+        fun playerStop() = runOnUiThread {
+            listening = false
+            if (reading) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            stopService(Intent(this@MainActivity, PlayerService::class.java))
         }
 
         @JavascriptInterface
@@ -196,7 +220,7 @@ class MainActivity : Activity() {
             KeyEvent.KEYCODE_VOLUME_UP -> -1
             else -> 0
         }
-        if (!reading || step == 0) return super.dispatchKeyEvent(event)
+        if (!reading || listening || step == 0) return super.dispatchKeyEvent(event)
         if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) web.evaluateJavascript("turnPage($step)", null)
         return true
     }

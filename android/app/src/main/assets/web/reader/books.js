@@ -167,7 +167,7 @@ async function epub(file) {
         if (!have.has(path)) return null;
         const img = document.createElement('img');
         img.alt = '';
-        waiting.push(zip.blob(path, MIME[extension(path)]).then(b => { img.src = url(b); return img.decode().catch(() => {}); }));
+        waiting.push(zip.blob(path, MIME[extension(path)]).then(b => { img.src = url(b); return Promise.race([img.decode().catch(() => {}), new Promise(done => setTimeout(done, 1500))]); }));
         return img;
       });
       await Promise.all(waiting);
