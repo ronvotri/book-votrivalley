@@ -79,7 +79,7 @@ private fun Activity.download(app: Entry) = thread {
     runOnUiThread { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link))) }
 }
 
-private fun Activity.showApps() {
+fun Activity.showApps() {
     var dialog: AlertDialog? = null
     fun tr(vi: String, en: String) = if (Lang.english) en else vi
     val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(px(16), px(8), px(16), 0) }
