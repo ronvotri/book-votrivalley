@@ -115,7 +115,7 @@ const notes = (() => {
     text: String(n.text || '').slice(0, 200), note: String(n.note || '').slice(0, 2000) }));
 
   document.addEventListener('selectionchange', watch);
-  for (const button of document.querySelectorAll('#selbar button')) {
+  for (const button of document.querySelectorAll('#selbar button:not(#sel-read)')) {
     button.onpointerdown = e => e.preventDefault();  // giữ nguyên chỗ đang bôi đen
     button.onclick = () => {
       const color = button.dataset.color;

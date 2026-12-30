@@ -8,7 +8,7 @@
 <link rel="icon" href="../hub_reader.png">
 <link rel="apple-touch-icon" href="../hub_reader.png">
 <link rel="stylesheet" href="../style.css?v=8">
-<link rel="stylesheet" href="reader.css?v=4">
+<link rel="stylesheet" href="reader.css?v=5">
 </head>
 <body data-app="reader">
 <main id="library">
@@ -68,7 +68,8 @@
     <button type="button" id="tocopen"><i>☰</i><span data-en="Contents">Mục lục</span></button>
     <button type="button" id="setopen"><i>Aa</i><span data-en="Display">Cỡ chữ</span></button>
   </nav>
-  <div id="selbar" hidden><button type="button" data-color="yellow" title="Tô vàng"></button><button type="button" data-color="green" title="Tô xanh"></button><button type="button" data-color="pink" title="Tô hồng"></button><button type="button" title="Ghi chú">📝</button></div>
+  <div id="readhere" hidden><p id="rh-text"></p><div><button type="button" id="rh-yes"></button><button type="button" id="rh-no"></button></div></div>
+  <div id="selbar" hidden><button type="button" id="sel-read" title="Đọc từ đây">▶</button><button type="button" data-color="yellow" title="Tô vàng"></button><button type="button" data-color="green" title="Tô xanh"></button><button type="button" data-color="pink" title="Tô hồng"></button><button type="button" title="Ghi chú">📝</button></div>
 </section>
 
 <dialog id="voicedlg">
@@ -119,9 +120,9 @@
 <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@2.16.105/legacy/build/pdf.min.js"></script>
 <script src="../shell.js?v=1"></script>
 <script src="books.js?v=1"></script>
-<script src="tts.js?v=3"></script>
-<script src="app.js?v=4"></script>
-<script src="notes.js?v=1"></script>
+<script src="tts.js?v=4"></script>
+<script src="app.js?v=5"></script>
+<script src="notes.js?v=2"></script>
 <script src="../apps.js?v=4" data-app="reader" data-base="../"></script>
 </body>
 </html>

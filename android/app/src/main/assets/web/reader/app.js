@@ -182,6 +182,7 @@ const release = urls => urls.forEach(URL.revokeObjectURL);
 
 // Mở chương/trang "at", đặt vị trí cuộn ở tỉ lệ "frac" (1 = cuối).
 async function go(at, frac = 0) {
+  $('readhere').hidden = true;
   if (!now || at < 0 || at >= now.data.count) return;
   const session = now, ticket = ++session.ticket;
   const urls = [];
@@ -304,7 +305,7 @@ $('view').onclick = e => {
   const backward = now.book.rtl ? x > 0.7 : x < 0.3;
   if (forward) turn(1);
   else if (backward) turn(-1);
-  else {
+  else if (!speech.tap(e.clientX, e.clientY)) {
     const where = position();
     $('reader').classList.toggle('clean');
     requestAnimationFrame(() => { const v = $('view'); v.scrollTop = where.frac * Math.max(0, v.scrollHeight - v.clientHeight); });
