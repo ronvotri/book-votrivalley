@@ -8,6 +8,7 @@
   const apps = [
     ['books', 'VotriValley Books', T('Sách scan → ebook chữ, ghép sách', 'Scanned books → text ebooks, merge'), SITE],
     ['comics', 'VotriValley Comics', T('Ảnh, PDF → ebook truyện tranh', 'Images, PDF → comic ebooks'), SITE + 'comics/'],
+    ['reader', 'VotriValley Reader', T('Đọc sách, truyện và nhớ chỗ đang đọc', 'Read books and comics, keeps your place'), SITE + 'reader/'],
     ['removead', 'VotriValley RemoveAD', T('Lọc ảnh quảng cáo trong truyện', 'Remove ad images from comics'), SITE + 'removead/'],
     ['downpic', 'VotriValley DownPic', T('Tải ảnh và PDF từ trang web', 'Download images and PDFs from web pages'), SITE + 'downpic/'],
   ];
@@ -30,7 +31,7 @@
   close.onclick = () => dialog.close();
   dialog.append(close);
   const open = el('button', { type: 'button', id: 'apps', title: 'VotriValley Apps' }, el('img', { src: `${base}apps.png`, alt: 'VotriValley Apps' }));
-  open.onclick = () => dialog.showModal();
+  open.onclick = () => (window.Android?.apps ? window.Android.apps(en) : dialog.showModal());
   document.querySelector('header .links').append(open);
   document.body.append(dialog);
 
