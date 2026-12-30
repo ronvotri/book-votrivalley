@@ -30,27 +30,78 @@ const speech = (() => {
     return mine.find(v => v.name === prefs.voice) || mine[0];
   }
 
-  // Các đoạn chữ của chương, đoạn dài cắt theo câu để máy không bỏ dở
+  // Từng câu của chương. Câu quá ngắn gộp với câu sau, câu quá dài cắt ở dấu phẩy.
   function pieces() {
     const blocks = 'p,h1,h2,h3,h4,h5,h6,li,pre,blockquote,td,th,div,dt,dd,figcaption';
     let nodes = [...$('content').querySelectorAll(blocks)].filter(n => !n.querySelector(blocks) && n.textContent.trim());
     if (!nodes.length && $('content').textContent.trim()) nodes = [$('content')];
     const out = [];
     for (const node of nodes) {
-      let part = '';
-      for (const sentence of node.textContent.replace(/\s+/g, ' ').trim().match(/[^.!?…;]+[.!?…;"”’)]*\s*|[.!?…;"”’)]+\s*/g) || []) {
-        if (part && part.length + sentence.length > 220) { out.push({ node, text: part }); part = ''; }
-        part += sentence;
+      const all = node.textContent;
+      let start = 0, end = 0;
+      const push = () => {
+        const text = all.slice(start, end).replace(/\s+/g, ' ').trim();
+        if (text) out.push({ node, start, end, text });
+        start = end;
+      };
+      for (const sentence of all.match(/[^.!?…;]+[.!?…;"”’)]*\s*|[.!?…;"”’)]+\s*/g) || []) {
+        let rest = sentence.length;
+        while (rest > 220) {
+          push();
+          const head = all.slice(end, end + 220);
+          const cut = head.lastIndexOf(',') > 60 ? head.lastIndexOf(',') + 1 : head.lastIndexOf(' ') > 60 ? head.lastIndexOf(' ') + 1 : 220;
+          end += cut; rest -= cut; push();
+        }
+        end += rest;
+        if (all.slice(start, end).trim().length >= 25) push();
       }
-      if (part.trim()) out.push({ node, text: part });
+      push();
     }
     return out;
   }
 
-  const highlight = node => {
-    for (const old of $('content').querySelectorAll('.speaking')) old.classList.remove('speaking');
-    node?.classList.add('speaking');
-  };
+  // vùng chữ của một câu trong đoạn
+  function rangeOf(piece) {
+    const range = document.createRange(), walker = document.createTreeWalker(piece.node, NodeFilter.SHOW_TEXT);
+    let from = 0, begun = false;
+    for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+      const to = from + text.length;
+      if (!begun && to > piece.start) { range.setStart(text, piece.start - from); begun = true; }
+      if (begun && to >= piece.end) { range.setEnd(text, piece.end - from); return range; }
+      from = to;
+    }
+    return null;
+  }
+
+  function highlight(piece) {
+    // đang bôi đen để tô màu thì đừng đụng vào chữ
+    if (!$('selbar').hidden) return;
+    for (const old of $('content').querySelectorAll('.said')) {
+      const parent = old.parentNode;
+      while (old.firstChild) parent.insertBefore(old.firstChild, old);
+      parent.removeChild(old);
+      parent.normalize();
+    }
+    if (!piece || !piece.node.isConnected) return;
+    const walker = document.createTreeWalker(piece.node, NodeFilter.SHOW_TEXT), parts = [];
+    let from = 0;
+    for (let text = walker.nextNode(); text && from < piece.end; text = walker.nextNode()) {
+      const to = from + text.length;
+      if (to > piece.start && text.textContent.trim()) parts.push([text, Math.max(0, piece.start - from), Math.min(text.length, piece.end - from)]);
+      from = to;
+    }
+    for (const [text, start, end] of parts) {
+      const inside = start ? text.splitText(start) : text;
+      if (end - start < inside.length) inside.splitText(end - start);
+      const span = document.createElement('span');
+      span.className = 'said';
+      inside.parentNode.insertBefore(span, inside);
+      span.appendChild(inside);
+    }
+    // cuộn theo để câu đang đọc nằm giữa màn hình
+    const said = $('content').querySelector('.said');
+    if (said) said.scrollIntoView({ block: 'center' });
+  }
 
   function say(text) {
     const mine = ++turn;
@@ -84,10 +135,8 @@ const speech = (() => {
       at = 0;
       if (!queue.length) { at = 1; return next(); }
     }
-    const { node, text } = queue[at];
-    highlight(node);
-    node.scrollIntoView({ block: 'center' });
-    say(text);
+    highlight(queue[at]);
+    say(queue[at].text);
   }
 
   function silence() {
@@ -145,7 +194,7 @@ const speech = (() => {
   function start() {
     queue = pieces();
     const top = $('view').getBoundingClientRect().top;
-    at = Math.max(0, queue.findIndex(p => p.node.getBoundingClientRect().bottom > top + 10));
+    at = Math.max(0, queue.findIndex(p => { const r = rangeOf(p); return r && r.getBoundingClientRect().bottom > top + 10; }));
     on = true;
     paused = false;
     panel();
@@ -168,8 +217,7 @@ const speech = (() => {
     at = Math.max(0, Math.min(queue.length, at + step));
     if (paused) {
       at = Math.min(at, queue.length - 1);
-      highlight(queue[at]?.node);
-      queue[at]?.node.scrollIntoView({ block: 'center' });
+      highlight(queue[at]);
     } else next();
   }
 
