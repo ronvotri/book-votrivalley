@@ -91,7 +91,7 @@ def _window():
     out = ctk.StringVar(value=data.get('outdir') or str(downloads if downloads.exists() else Path.home()))
     txt = ctk.BooleanVar(value=data.get('txt', True))
     epub = ctk.BooleanVar(value=data.get('epub', True))
-    extra = {k: ctk.BooleanVar(value=data.get(k, False)) for k in ('pdf', 'azw3')}
+    extra = {k: ctk.BooleanVar(value=data.get(k, False)) for k in ('pdf', 'azw3', 'mobi')}
     font = lambda size=15, weight='normal': ctk.CTkFont('Segoe UI', size, weight)
 
     card = ctk.CTkFrame(root, fg_color=CARD, corner_radius=28)
@@ -121,7 +121,7 @@ def _window():
 
     def remember(results):
         data.update(outdir=out.get(), txt=txt.get(), epub=epub.get(), pdf=extra['pdf'].get(),
-                    azw3=extra['azw3'].get())
+                    azw3=extra['azw3'].get(), mobi=extra['mobi'].get())
         stamp = datetime.now().strftime('%d/%m/%Y %H:%M')
         data['history'] = ([dict(time=stamp, path=str(p)) for p in results] + data.get('history', []))[:40]
         save_data(data)
@@ -398,7 +398,7 @@ def _window():
             chosen.configure(text='  ' + (name if len(name) <= 38 else name[:24] + '…' + name[-12:]))
 
     soft(pick, ' Chọn file', lambda: set_src(filedialog.askopenfilename(
-        filetypes=[('EPUB hoặc PDF', '*.epub *.pdf')])), picture('folder', 22), 118, 46).grid(row=0, column=1,
+        filetypes=[('EPUB, PDF hoặc MOBI', '*.epub *.pdf *.mobi')])), picture('folder', 22), 118, 46).grid(row=0, column=1,
                                                                                             padx=(10, 0))
     soft(pick, ' Thư mục ảnh', lambda: set_src(filedialog.askdirectory()), picture('image', 22), 140,
          46).grid(row=0, column=2, padx=(10, 0))
@@ -420,8 +420,8 @@ def _window():
     line(scan, 3)
     row_label(scan, 4, 'Định dạng đầu ra')
     boxes = cell(scan, 4)
-    for text, var in (('Văn bản (.txt)', txt), ('EPUB', epub), ('PDF', extra['pdf']), ('AZW3 (Kindle)', extra['azw3'])):
-        check(boxes, text, var).pack(side='left', padx=(0, 28))
+    for text, var in (('Văn bản (.txt)', txt), ('EPUB', epub), ('PDF', extra['pdf']), ('AZW3 (Kindle)', extra['azw3']), ('MOBI', extra['mobi'])):
+        check(boxes, text, var).pack(side='left', padx=(0, 18))
     line(scan, 5, 8)
     row_label(scan, 6, 'Bìa sách')
     art = cell(scan, 6)
@@ -495,7 +495,7 @@ def _window():
             lb.selection_set(i)
 
     def add():
-        got = filedialog.askopenfilenames(filetypes=[('Sách', '*.epub *.txt *.pdf')])
+        got = filedialog.askopenfilenames(filetypes=[('Sách', '*.epub *.txt *.pdf *.mobi')])
         files.extend(Path(p) for p in got)
         refresh()
 
@@ -527,10 +527,10 @@ def _window():
                       fg_color=FIELD, button_color=GREEN, text_color=INK, corner_radius=12).pack(side='left', padx=(10, 0))
     line(join, 3, 10)
     row_label(join, 4, 'Định dạng đầu ra')
-    jfmt = {k: ctk.BooleanVar(value=k == 'epub') for k in ('epub', 'txt', 'pdf', 'azw3')}
+    jfmt = {k: ctk.BooleanVar(value=k == 'epub') for k in ('epub', 'txt', 'pdf', 'azw3', 'mobi')}
     jbox = cell(join, 4)
-    for k, label in (('epub', 'EPUB'), ('txt', 'TXT'), ('pdf', 'PDF'), ('azw3', 'AZW3 (Kindle)')):
-        check(jbox, label, jfmt[k]).pack(side='left', padx=(0, 30))
+    for k, label in (('epub', 'EPUB'), ('txt', 'TXT'), ('pdf', 'PDF'), ('azw3', 'AZW3 (Kindle)'), ('mobi', 'MOBI')):
+        check(jbox, label, jfmt[k]).pack(side='left', padx=(0, 20))
     line(join, 5, 10)
 
     row_label(join, 6, 'Bìa sách')

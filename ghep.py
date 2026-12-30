@@ -362,14 +362,25 @@ def source_pages(files):
 
 def merge(files, outdir, name, formats, progress=lambda m, p: None, cover=('book', 0), clean=None, parts=True):
     files = [Path(f) for f in files]
+    if any(f.suffix.lower() == '.mobi' for f in files):
+        xuat.find_calibre()
+        with tempfile.TemporaryDirectory() as tmp:
+            ready = []
+            for i, f in enumerate(files):
+                if f.suffix.lower() == '.mobi':
+                    progress(f'Đang đọc {f.name}...', 0)
+                    (Path(tmp) / str(i)).mkdir()
+                    f = xuat.as_epub(f, Path(tmp) / str(i))
+                ready.append(f)
+            return merge(ready, outdir, name, formats, progress, cover, clean, parts)
     if not files or (len(files) < 2 and cover[0] == 'book' and clean is None):
         raise RuntimeError('Cần ít nhất 2 file để ghép (1 file thì chỉ để thay bìa).')
-    bad = [f.name for f in files if f.suffix.lower() not in ('.epub', '.txt', '.pdf')]
+    bad = [f.name for f in files if f.suffix.lower() not in ('.epub', '.txt', '.pdf', '.mobi')]
     if bad:
         raise RuntimeError('Không hỗ trợ: ' + ', '.join(bad))
     all_pdf = all(f.suffix.lower() == '.pdf' for f in files)
     cleaner = None if clean is None else loc.Cleaner(clean, source_pages(files))
-    if 'azw3' in formats or ('pdf' in formats and not all_pdf):
+    if 'azw3' in formats or 'mobi' in formats or ('pdf' in formats and not all_pdf):
         xuat.find_calibre()
     name = re.sub(r'[<>:"/\\|?*]', '_', name).strip() or f'{Path(files[0]).stem} (ghép)'
     outdir = Path(outdir)

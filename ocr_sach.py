@@ -200,6 +200,9 @@ def convert(src, outdir, want_txt, want_epub, lang='vie', progress=lambda msg, p
     outdir.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
+        if src.suffix.lower() == '.mobi':
+            progress('Đang đọc file MOBI...', None)
+            src = xuat.as_epub(src, tmp)
         imgs = load_pages(src, tmp, progress)
         if not imgs:
             raise RuntimeError('Không tìm thấy ảnh trang nào (EPUB này có thể đã là dạng chữ).')
