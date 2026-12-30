@@ -8,7 +8,7 @@
   const apps = [
     ['books', 'VotriValley Books', T('Sách scan → ebook chữ, ghép sách', 'Scanned books → text ebooks, merge'), SITE],
     ['comics', 'VotriValley Comics', T('Ảnh, PDF → ebook truyện tranh', 'Images, PDF → comic ebooks'), SITE + 'comics/'],
-    ['reader', 'VotriValley Reader', T('Đọc sách, truyện và nhớ chỗ đang đọc', 'Read books and comics, keeps your place'), SITE + 'reader/'],
+    ['reader', 'VotriValley Reader', T('Ebook → đọc audio', 'Ebooks → read aloud'), SITE + 'reader/'],
     ['removead', 'VotriValley RemoveAD', T('Lọc ảnh quảng cáo trong truyện', 'Remove ad images from comics'), SITE + 'removead/'],
     ['downpic', 'VotriValley DownPic', T('Tải ảnh và PDF từ trang web', 'Download images and PDFs from web pages'), SITE + 'downpic/'],
   ];
