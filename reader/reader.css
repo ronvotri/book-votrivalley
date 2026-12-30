@@ -39,6 +39,8 @@ body.reading { overflow:hidden; padding:0; }
 [data-theme=eink] { --paper:#fff; --text:#000; }
 [data-theme=eink] * { transition:none !important; animation:none !important; box-shadow:none !important; }
 [data-theme=eink] #content img, [data-theme=eink] #content canvas { filter:grayscale(1) contrast(1.08); }
+#content .speaking { background:#2f7a4533; border-radius:4px; }
+[data-theme=eink] #content .speaking { background:none; text-decoration:underline; }
 #toc { max-height:80vh; }
 #toclist button, #tocmarks button { display:block; width:100%; text-align:left; border:0; border-bottom:1px solid var(--line); background:none; padding:11px 4px; font:inherit; color:inherit; cursor:pointer; }
 #toclist button.on { color:var(--green); font-weight:700; }

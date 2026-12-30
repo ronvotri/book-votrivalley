@@ -37,6 +37,7 @@
   <div class="bar top-bar">
     <button type="button" id="back">←</button>
     <span id="title"></span>
+    <button type="button" id="listen" title="Đọc to">🔊</button>
     <button type="button" id="mark">🔖</button>
     <button type="button" id="tocopen">☰</button>
     <button type="button" id="setopen">Aa</button>
@@ -63,6 +64,8 @@
   <div class="row"><select id="theme"><option value="light" data-en="White">Nền trắng</option><option value="sepia" data-en="Sepia">Nền vàng</option><option value="dark" data-en="Dark">Nền tối</option><option value="eink" data-en="E-ink">Máy e-ink (trắng đen)</option></select></div>
   <div class="row"><select id="fit"><option value="page" data-en="Comics: fit page">Truyện: vừa trang</option><option value="width" data-en="Comics: fit width">Truyện: vừa chiều ngang</option></select></div>
   <div class="row"><select id="direction"><option value="ltr" data-en="Left to right">Lật trái → phải</option><option value="rtl" data-en="Right to left (manga)">Lật phải → trái (manga)</option></select></div>
+  <div class="row"><select id="voice"></select></div>
+  <div class="row"><select id="rate"><option value="0.8" data-en="Voice speed: slow">Tốc độ đọc: chậm</option><option value="1" data-en="Voice speed: normal">Tốc độ đọc: vừa</option><option value="1.25" data-en="Voice speed: fast">Tốc độ đọc: nhanh</option><option value="1.5" data-en="Voice speed: very fast">Tốc độ đọc: rất nhanh</option></select></div>
   <div class="row"><button type="button" class="soft" id="setclose" data-en="Close">Đóng</button></div>
 </dialog>
 <dialog id="news">
@@ -82,6 +85,7 @@
 <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/legacy/build/pdf.min.js"></script>
 <script src="../shell.js?v=1"></script>
 <script src="books.js?v=1"></script>
+<script src="tts.js?v=1"></script>
 <script src="app.js?v=1"></script>
 <script src="../apps.js?v=4" data-app="reader" data-base="../"></script>
 </body>
