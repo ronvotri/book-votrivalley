@@ -93,7 +93,9 @@ class DeviceTest {
                 ready = eval(scenario, "typeof OPENERS + '-' + typeof JSZip + '-' + typeof pdfjsLib + '-' + document.readyState")
                 if (ready == "object-function-object-complete") break
             }
-            assertEquals("object-function-object-complete", ready)
+            var errors = ""
+            scenario.onActivity { errors = it.errors.toString() + " UA " + it.web.settings.userAgentString }
+            assertEquals(errors, "object-function-object-complete", ready)
             eval(scenario, SCRIPT)
             var result = ""
             for (i in 1..90) {

@@ -17,6 +17,7 @@ import android.speech.tts.UtteranceProgressListener
 import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
+import android.webkit.ConsoleMessage
 import android.webkit.JavascriptInterface
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -46,6 +47,7 @@ private val TYPES = mapOf("html" to "text/html", "js" to "text/javascript", "css
 /** Màn hình đọc là trang web Reader đóng gói sẵn trong app; phần này lo chọn file, phím lật trang và cập nhật. */
 class MainActivity : Activity() {
     lateinit var web: WebView
+    val errors = StringBuilder()  // lỗi của trang, để bài thử in ra
     private var chooser: ValueCallback<Array<Uri>>? = null
     @Volatile private var reading = false
     @Volatile private var listening = false
@@ -73,6 +75,13 @@ class MainActivity : Activity() {
             }
         }
         web.webChromeClient = object : WebChromeClient() {
+            override fun onConsoleMessage(message: ConsoleMessage): Boolean {
+                if (message.messageLevel() == ConsoleMessage.MessageLevel.ERROR && errors.length < 1500)
+                    errors.append(message.message()).append(" @").append(message.sourceId().substringAfterLast('/'))
+                        .append(':').append(message.lineNumber()).append(" | ")
+                return false
+            }
+
             override fun onShowFileChooser(view: WebView, callback: ValueCallback<Array<Uri>>,
                                            params: FileChooserParams): Boolean {
                 chooser?.onReceiveValue(null)
