@@ -12,27 +12,31 @@
 </head>
 <body data-app="reader">
 <main id="library">
-  <header>
-    <div class="top">
-      <img src="../logo.png" alt="VotriValley" class="logo">
-      <div class="links"><button type="button" class="soft" id="ui">🌐 EN</button><button type="button" class="soft" id="discord">Discord</button><button type="button" class="soft" id="donate">💜 Donate</button></div>
-    </div>
-    <h1>VotriValley Reader <img src="cat.png" alt="" class="cat"></h1>
-    <p class="note" data-en="Read EPUB, PDF, TXT and CBZ. Your place is saved on this device.">Đọc EPUB, PDF, TXT, CBZ. Đọc đến đâu được lưu ngay trên máy này.</p>
+  <header class="appbar">
+    <h1><img src="cat.png" alt=""> Reader</h1>
+    <div class="links"><button type="button" class="round" id="more" title="Menu">⋮</button></div>
   </header>
-  <label class="add" for="files" data-en="＋ Add books">＋ Thêm sách</label>
-  <input type="file" id="files" multiple hidden>
   <p id="message" class="note"></p>
+  <button type="button" id="resume" hidden></button>
   <h2 data-en="My shelf">Tủ sách</h2>
   <div id="shelf"></div>
+  <label class="fab" for="files" title="Thêm sách">＋ <span data-en="Add books">Thêm sách</span></label>
+  <input type="file" id="files" multiple hidden>
+</main>
+
+<dialog id="menu">
+  <h2>VotriValley Reader</h2>
+  <div class="row"><button type="button" class="soft" id="ui">🌐 EN</button><button type="button" class="soft" id="discord">Discord</button><button type="button" class="soft" id="donate">💜 Donate</button></div>
+  <h3 data-en="Move to another device">Đọc tiếp ở máy khác</h3>
   <div class="row">
-    <button type="button" class="soft" id="export" data-en="Back up my place">💾 Lưu chỗ đang đọc</button>
-    <label class="soft" for="import" data-en="Restore on this device">📂 Lấy lại chỗ đã lưu</label>
+    <button type="button" class="soft" id="export" data-en="💾 Save my place">💾 Lưu chỗ đang đọc</button>
+    <label class="soft" for="import" data-en="📂 Restore">📂 Lấy lại chỗ đã lưu</label>
     <input type="file" id="import" accept=".json,application/json" hidden>
   </div>
-  <p class="hint" data-en="To continue on another device: save here, send that file over, add the same book there, then restore. The file holds your place and bookmarks, not the book.">Muốn đọc tiếp ở máy khác: bấm Lưu, gửi file đó sang, thêm đúng cuốn sách ấy bên máy kia rồi bấm Lấy lại. File chỉ ghi bạn đọc đến đâu và dấu trang, không chứa sách.</p>
+  <p class="hint" data-en="Save here, send that file over, add the same book there, then restore. The file holds your place and bookmarks, not the book.">Bấm Lưu, gửi file đó sang máy kia, thêm đúng cuốn sách ấy rồi bấm Lấy lại. File chỉ ghi chỗ đang đọc và dấu trang, không chứa sách.</p>
   <p class="hint" data-en="Books stay on this device and are never uploaded. Clearing browser data removes them.">Sách nằm trên máy của bạn, không tải lên đâu cả. Xóa dữ liệu trình duyệt thì tủ sách cũng mất.</p>
-</main>
+  <div class="row"><button type="button" class="soft" id="menuclose" data-en="Close">Đóng</button></div>
+</dialog>
 
 <section id="reader" hidden>
   <div class="bar top-bar">
