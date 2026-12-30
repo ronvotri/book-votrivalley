@@ -12,6 +12,8 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.provider.MediaStore
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
@@ -23,8 +25,10 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import org.json.JSONArray
+import org.json.JSONObject
 import java.io.ByteArrayInputStream
 import java.net.URL
+import java.util.Locale
 import kotlin.concurrent.thread
 
 object Lang {
@@ -44,6 +48,8 @@ class MainActivity : Activity() {
     lateinit var web: WebView
     private var chooser: ValueCallback<Array<Uri>>? = null
     @Volatile private var reading = false
+    private var tts: TextToSpeech? = null
+    @Volatile private var voiceReady = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -78,6 +84,15 @@ class MainActivity : Activity() {
         }
         web.addJavascriptInterface(Bridge(), "Android")
         setContentView(web)
+        tts = TextToSpeech(this) { status ->
+            voiceReady = status == TextToSpeech.SUCCESS
+            tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                override fun onStart(id: String) {}
+                override fun onDone(id: String) = spoken(id)
+                @Deprecated("Deprecated in Java")
+                override fun onError(id: String) = spoken(id)
+            })
+        }
         web.loadUrl(START)
         checkUpdate()
     }
@@ -97,7 +112,48 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun spoken(id: String) = runOnUiThread { web.evaluateJavascript("window.ttsDone && ttsDone(${id.toInt()})", null) }
+
+    override fun onDestroy() {
+        tts?.shutdown()
+        super.onDestroy()
+    }
+
     inner class Bridge {
+        /** Các giọng Việt, Anh đã cài; giọng cần mạng được ghi thêm chữ network. */
+        @JavascriptInterface
+        fun voices(): String {
+            val list = JSONArray()
+            if (voiceReady) try {
+                for (v in tts?.voices.orEmpty()) {
+                    if (v.locale.language !in listOf("vi", "en") || TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED in v.features) continue
+                    val name = v.name + if (v.isNetworkConnectionRequired) " · network" else ""
+                    list.put(JSONObject().put("name", name).put("lang", v.locale.toLanguageTag()))
+                }
+                // máy không kê danh sách giọng thì vẫn cho đọc bằng giọng mặc định của ngôn ngữ
+                if (list.length() == 0 && (tts?.isLanguageAvailable(Locale("vi", "VN")) ?: -1) >= 0)
+                    list.put(JSONObject().put("name", "Mặc định").put("lang", "vi-VN"))
+            } catch (e: Exception) {
+                // bộ đọc lỗi thì coi như không có giọng
+            }
+            return list.toString()
+        }
+
+        @JavascriptInterface
+        fun speak(text: String, voice: String, rate: Float, id: Int) {
+            val engine = tts ?: return
+            val wanted = voice.removeSuffix(" · network")
+            val found = try { engine.voices?.firstOrNull { it.name == wanted } } catch (e: Exception) { null }
+            if (found != null) engine.voice = found else engine.language = Locale("vi", "VN")
+            engine.setSpeechRate(rate)
+            engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "$id")
+        }
+
+        @JavascriptInterface
+        fun stopSpeaking() {
+            tts?.stop()
+        }
+
         @JavascriptInterface
         fun reading(on: Boolean) = runOnUiThread {
             reading = on
