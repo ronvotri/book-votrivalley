@@ -181,8 +181,29 @@ const speech = (() => {
     panel();
   }
 
+  // Trên web, màn hình tự tắt thì giọng bị ngắt: đang đọc thì giữ màn hình sáng. App Android đã đọc được khi tắt màn hình.
+  let lock = null;
+  async function awake() {
+    const want = !android && on && !paused;
+    if (want && !lock && navigator.wakeLock && document.visibilityState === 'visible') {
+      try {
+        lock = 'asking';
+        const got = await navigator.wakeLock.request('screen');
+        lock = got;
+        got.addEventListener('release', () => { if (lock === got) lock = null; });
+        if (!on || paused) awake();
+      } catch { lock = null; }
+    } else if (!want && lock && lock !== 'asking') {
+      const old = lock;
+      lock = null;
+      old.release();
+    }
+  }
+  document.addEventListener('visibilitychange', awake);
+
   // thanh phát: nút phát/tạm dừng đổi hình theo trạng thái
   function panel() {
+    awake();
     $('player').hidden = !on;
     $('p-play').textContent = paused ? '▶' : '⏸';
     $('p-rate').textContent = `${prefs.rate || 1}×`;
