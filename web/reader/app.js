@@ -29,28 +29,51 @@ const percentOf = book => Math.round((book.percent || 0) * 100);
 // ---------- Tủ sách ----------
 
 let covers = [];
+function coverOf(book) {
+  const box = Object.assign(document.createElement('div'), { className: 'cover' });
+  if (book.cover) {
+    const address = URL.createObjectURL(book.cover);
+    covers.push(address);
+    box.append(Object.assign(new Image(), { src: address, alt: '' }));
+  } else {
+    // sách không có bìa: vẽ bìa màu theo tên
+    const hue = [...book.name].reduce((n, c) => (n * 31 + c.codePointAt(0)) % 360, 7);
+    box.style.background = `linear-gradient(150deg, hsl(${hue} 38% 46%), hsl(${hue} 42% 30%))`;
+    box.classList.add('plain');
+    box.append(Object.assign(document.createElement('span'), { textContent: book.name }), Object.assign(document.createElement('i'), { textContent: book.type.toUpperCase() }));
+  }
+  return box;
+}
+
+const stateOf = book => (book.opened ? T(`Đã đọc ${percentOf(book)}%`, `${percentOf(book)}% read`) : T('Chưa đọc', 'Not started'));
+const line = book => Object.assign(document.createElement('progress'), { max: 100, value: percentOf(book) });
+
 async function shelf() {
   const books = (await allBooks()).sort((a, b) => (b.opened || b.added) - (a.opened || a.added));
   covers.forEach(URL.revokeObjectURL);
   covers = [];
   $('shelf').replaceChildren();
+
+  const last = books.find(b => b.opened);
+  $('resume').hidden = !last;
+  if (last) {
+    const text = document.createElement('div');
+    text.append(Object.assign(document.createElement('small'), { textContent: T('Đọc tiếp', 'Continue reading') }),
+      Object.assign(document.createElement('b'), { textContent: last.name }), line(last),
+      Object.assign(document.createElement('em'), { textContent: stateOf(last) }));
+    $('resume').replaceChildren(coverOf(last), text);
+    $('resume').onclick = () => read(last.id);
+  }
+
   if (!books.length) {
-    $('shelf').append(Object.assign(document.createElement('p'), { className: 'hint', textContent: T('Chưa có sách nào.', 'No books yet.') }));
+    const empty = Object.assign(document.createElement('div'), { className: 'empty' });
+    empty.append(Object.assign(new Image(), { src: 'cat.png', alt: '' }),
+      Object.assign(document.createElement('b'), { textContent: T('Tủ sách đang trống', 'Your shelf is empty') }),
+      Object.assign(document.createElement('p'), { textContent: T('Bấm "Thêm sách" để mở EPUB, PDF, TXT hoặc CBZ.', 'Tap "Add books" to open EPUB, PDF, TXT or CBZ.') }));
+    $('shelf').append(empty);
   }
   for (const book of books) {
-    const card = document.createElement('div');
-    card.className = 'book';
-    card.tabIndex = 0;
-    const cover = Object.assign(document.createElement('div'), { className: 'cover' });
-    if (book.cover) {
-      const address = URL.createObjectURL(book.cover);
-      covers.push(address);
-      cover.append(Object.assign(new Image(), { src: address, alt: '' }));
-    } else cover.textContent = book.type.toUpperCase();
-    const name = Object.assign(document.createElement('b'), { textContent: book.name });
-    const bar = Object.assign(document.createElement('progress'), { max: 100, value: percentOf(book) });
-    const info = Object.assign(document.createElement('small'), {
-      textContent: book.opened ? T(`Đã đọc ${percentOf(book)}%`, `${percentOf(book)}% read`) : T('Chưa đọc', 'Not started') });
+    const card = Object.assign(document.createElement('div'), { className: 'book', tabIndex: 0 });
     const drop = Object.assign(document.createElement('button'), { type: 'button', className: 'drop', textContent: '✕', title: T('Bỏ khỏi tủ', 'Remove') });
     drop.onclick = async e => {
       e.stopPropagation();
@@ -61,10 +84,14 @@ async function shelf() {
     };
     card.onclick = () => read(book.id);
     card.onkeydown = e => { if (e.key === 'Enter') read(book.id); };
-    card.append(cover, name, bar, info, drop);
+    card.append(coverOf(book), Object.assign(document.createElement('b'), { textContent: book.name }),
+      Object.assign(document.createElement('small'), { textContent: stateOf(book) }), line(book), drop);
     $('shelf').append(card);
   }
 }
+
+$('more').onclick = () => $('menu').showModal();
+$('menuclose').onclick = () => $('menu').close();
 
 $('files').onchange = async e => {
   const picked = [...e.target.files];
@@ -353,6 +380,7 @@ $('direction').onchange = () => change(() => { now.book.rtl = $('direction').val
 // ---------- Xuất / nhập tiến trình ----------
 
 $('export').onclick = async () => {
+  $('menu').close();
   const books = (await allBooks()).filter(b => b.opened).map(({ file, size, progress, percent, marks, opened, rtl }) =>
     ({ file, size, progress, percent, marks, opened, rtl }));
   if (!books.length) return say('Chưa có tiến trình nào để xuất.', 'Nothing to export yet.');
@@ -369,6 +397,7 @@ $('import').onchange = async e => {
   const file = e.target.files[0];
   e.target.value = '';
   if (!file) return;
+  $('menu').close();
   try {
     const saved = JSON.parse(await file.text());
     if (saved.app !== 'votrivalley-reader') throw new Error('app');
