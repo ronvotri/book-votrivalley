@@ -26,8 +26,8 @@ EN = {
     'Đọc liền từ đầu đến cuối': 'One continuous book', 'Chia phần theo tập (mục lục)': 'Parts by volume (contents)',
     'Mỗi tập một file riêng': 'One file per volume', 'Ảnh bìa': 'Cover image', 'Bìa': 'Cover',
     'Chèn bìa mới': 'Insert a new cover', 'Mục lục': 'Contents',
-    'Xuất AZW3 cần cài Calibre (miễn phí, tại calibre-ebook.com).': 'AZW3 export needs Calibre (free, calibre-ebook.com).',
-    'Xuất PDF / AZW3 cần cài Calibre (miễn phí, tại calibre-ebook.com).': 'PDF / AZW3 export needs Calibre (free, calibre-ebook.com).',
+    'AZW3 / MOBI cần cài Calibre (miễn phí, tại calibre-ebook.com).': 'AZW3 / MOBI needs Calibre (free, calibre-ebook.com).',
+    'Xuất PDF / AZW3 / MOBI cần cài Calibre (miễn phí, tại calibre-ebook.com).': 'PDF / AZW3 / MOBI export needs Calibre (free, calibre-ebook.com).',
     # Comics
     'Chia tập thông minh': 'Smart split',
     'Thêm thư mục có nhiều tập để xem gợi ý chia.': 'Add a folder with several volumes to see a suggestion.',
@@ -38,7 +38,7 @@ EN = {
         'A part is too large; readers may fail to open it. Use fewer volumes.',
     'Đang cài Calibre': 'Installing Calibre',
     'Đang tải và cài Calibre, đừng đóng app...': 'Downloading and installing Calibre, keep the app open...',
-    'Xuất AZW3 cần Calibre (phần mềm miễn phí).': 'AZW3 export needs Calibre (free software).',
+    'AZW3 / MOBI cần Calibre (phần mềm miễn phí).': 'AZW3 / MOBI needs Calibre (free software).',
     'Cài ngay bây giờ? Mất vài phút, cần có mạng, Windows có thể hỏi xác nhận.':
         'Install it now? It takes a few minutes, needs internet, and Windows may ask you to confirm.',
     'Chưa cài được Calibre. Mở trang tải về để tự cài?': 'Calibre was not installed. Open the download page to install it yourself?',
@@ -122,7 +122,7 @@ PATTERNS = [(re.compile(a, re.S), b) for a, b in (
     (r'(.*): không mở được file này\.', r'\1: cannot open this file.'),
     (r'(.*): chỉ có ảnh, không có chữ\. Hãy OCR trước\.', r'\1: images only, no text. Run OCR first.'),
     (r'(.*): (\d+) trang là ảnh nên không có trong TXT\. Hãy OCR trước\.', r'\1: \2 image pages are not in the TXT. Run OCR first.'),
-    (r'(.*): chỉ ghép được CBZ, ZIP, PDF, EPUB\.', r'\1: only CBZ, ZIP, PDF, EPUB can be merged.'),
+    (r'(.*): chỉ ghép được CBZ, ZIP, PDF, EPUB, MOBI\.', r'\1: only CBZ, ZIP, PDF, EPUB, MOBI can be merged.'),
     (r'"(.*)" không có ảnh bìa\. Hãy chọn quyển khác\.', r'"\1" has no cover. Pick another book.'),
     (r'Calibre không xuất được (.*)', r'Calibre could not export \1'), (r'OCR lỗi ở trang (.*)', r'OCR failed on page \1'),
     (r'Trang ảnh (\d+) trùng với trang ảnh (\d+), đã bỏ\.', r'Image \1 duplicates image \2; removed.'),

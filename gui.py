@@ -59,7 +59,7 @@ def _window():
     out = ctk.StringVar(value=data.get('outdir') or str(downloads if downloads.exists() else Path.home()))
     title_var = ctk.StringVar()
     preset = ctk.StringVar(value=data.get('preset') if data.get('preset') in truyen.PRESETS else truyen.SHARP)
-    formats = {k: ctk.BooleanVar(value=k in data.get('formats', ['cbz'])) for k in ('cbz', 'epub', 'pdf', 'azw3')}
+    formats = {k: ctk.BooleanVar(value=k in data.get('formats', ['cbz'])) for k in ('cbz', 'epub', 'pdf', 'azw3', 'mobi')}
     if data.get('v') != 2:  # bản cũ tự bật trắng đen: tắt lại một lần
         data.update(v=2, gray=False)
     opts = {k: ctk.BooleanVar(value=data.get(k, v)) for k, v in
@@ -344,8 +344,8 @@ def _window():
             title_var.set(auto[0])
 
     count = ctk.CTkLabel(single, text='Chưa có trang nào', font=font(13), text_color=GREEN, anchor='w')
-    items = file_list(single, 0, 'Trang truyện', [('Ảnh, PDF, CBZ, EPUB', '*.jpg *.jpeg *.png *.webp *.bmp *.gif '
-                      '*.tif *.tiff *.pdf *.cbz *.zip *.epub')], (True, list_pages), pages_changed)
+    items = file_list(single, 0, 'Trang truyện', [('Ảnh, PDF, CBZ, EPUB, MOBI', '*.jpg *.jpeg *.png *.webp *.bmp *.gif '
+                      '*.tif *.tiff *.pdf *.cbz *.zip *.epub *.mobi')], (True, list_pages), pages_changed)
     count.grid(row=1, column=1, sticky='w')
     dropdown(single, [JOINED, TOC, SPLIT, SMART], parts_var, width=270).grid(row=1, column=1, sticky='e', pady=(4, 0))
     name_row(single, 3, title_var)
@@ -512,8 +512,8 @@ def _window():
     def list_books(paths):
         out = []
         for p in map(Path, paths):
-            if p.suffix.lower() not in truyen.ARCHIVES + ('.pdf', '.epub'):
-                raise ValueError(f'{p.name}: chỉ ghép được CBZ, ZIP, PDF, EPUB.')
+            if p.suffix.lower() not in truyen.ARCHIVES + ('.pdf', '.epub', '.mobi'):
+                raise ValueError(f'{p.name}: chỉ ghép được CBZ, ZIP, PDF, EPUB, MOBI.')
             out.append((str(p), p.name))
         return out
 
@@ -529,7 +529,7 @@ def _window():
             join_auto[0] = t(f'{Path(rows[0]).stem} (ghép)') if rows else ''
             join_title.set(join_auto[0])
 
-    books = file_list(join, 0, 'Các tập cần ghép', [('CBZ, ZIP, PDF, EPUB', '*.cbz *.zip *.pdf *.epub')],
+    books = file_list(join, 0, 'Các tập cần ghép', [('CBZ, ZIP, PDF, EPUB, MOBI', '*.cbz *.zip *.pdf *.epub *.mobi')],
                       (False, list_books), books_changed)
     name_row(join, 1, join_title)
     label(join, 2, 'Bìa', 'nw')
@@ -572,8 +572,8 @@ def _window():
     line(bottom, 0)
     label(bottom, 1, 'Định dạng đầu ra')
     kinds = cell(bottom, 1)
-    for key, text in (('cbz', 'CBZ'), ('epub', 'EPUB'), ('pdf', 'PDF'), ('azw3', 'AZW3 (Kindle)')):
-        check(kinds, text, formats[key]).pack(side='left', padx=(0, 26))
+    for key, text in (('cbz', 'CBZ'), ('epub', 'EPUB'), ('pdf', 'PDF'), ('azw3', 'AZW3 (Kindle)'), ('mobi', 'MOBI')):
+        check(kinds, text, formats[key]).pack(side='left', padx=(0, 16))
     label(bottom, 2, 'Nơi lưu kết quả')
     where = cell(bottom, 2)
     where.grid_columnconfigure(0, weight=1)
@@ -602,7 +602,7 @@ def _window():
 
     def get_calibre():
         """Máy chưa có Calibre: hỏi, cài, rồi tự chạy tiếp."""
-        if not messagebox.askyesno(NAME, 'Xuất AZW3 cần Calibre (phần mềm miễn phí).\n'
+        if not messagebox.askyesno(NAME, 'AZW3 / MOBI cần Calibre (phần mềm miễn phí).\n'
                                    'Cài ngay bây giờ? Mất vài phút, cần có mạng, Windows có thể hỏi xác nhận.'):
             return
         d = dialog('Đang cài Calibre', '480x170')
@@ -629,7 +629,7 @@ def _window():
 
     def start():
         kinds = [k for k, v in formats.items() if v.get()]
-        if 'azw3' in kinds and not truyen.calibre_path():
+        if ('azw3' in kinds or 'mobi' in kinds) and not truyen.calibre_path():
             return get_calibre()
         data.update(parts=parts_var.get(), join_parts=join_parts.get())
         data.update(outdir=out.get(), preset=preset.get(), formats=kinds, **{k: v.get() for k, v in opts.items()})

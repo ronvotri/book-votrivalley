@@ -1,4 +1,5 @@
 """Xử lý ảnh truyện và xuất CBZ, EPUB, PDF, AZW3."""
+import hashlib
 import io, os, posixpath, re, shutil, subprocess, tempfile, threading, uuid, zipfile, zlib
 from html import escape, unescape
 from pathlib import Path
@@ -9,7 +10,7 @@ from PIL import Image, ImageChops, ImageFilter, ImageOps
 Image.MAX_IMAGE_PIXELS = 400_000_000  # trang webtoon rất dài
 IMAGES = ('.jpg', '.jpeg', '.png', '.webp', '.bmp', '.gif', '.tif', '.tiff')
 ARCHIVES = ('.cbz', '.zip')
-INPUTS = IMAGES + ARCHIVES + ('.pdf', '.epub')
+INPUTS = IMAGES + ARCHIVES + ('.pdf', '.epub', '.mobi')
 PDF_LOCK = threading.Lock()  # pdfium không chạy song song được
 # tên mức nén: (rộng tối đa, cao tối đa, chất lượng JPEG)
 SHARP, SMALL = 'Giữ nét (nên dùng)', 'Thu nhỏ cho nhẹ'
@@ -52,8 +53,13 @@ def collect(paths, skipped=None):
     """
     out = []
     for p in map(Path, paths):
+        if p.suffix.lower() == '.mobi' and p.is_file():
+            find_calibre()  # thiếu Calibre thì báo rõ, đừng lặng lẽ bỏ qua file
         try:
-            if p.is_dir():
+            if p.suffix.lower() == '.mobi' and p.is_file():
+                epub = mobi_epub(p)
+                out += [(str(epub), n) for n in epub_images(epub)]
+            elif p.is_dir():
                 # xếp theo từng cấp thư mục: Chap 2 đứng trước Chap 10
                 out += collect(sorted((f for f in p.rglob('*') if f.is_file() and f.suffix.lower() in INPUTS),
                                       key=lambda f: [natural(part) for part in f.relative_to(p).parts]), skipped)
@@ -75,6 +81,22 @@ def collect(paths, skipped=None):
                 raise ValueError(f'{p.name}: không mở được file này.') from ex
             skipped.append(p.name)
     return out
+
+
+def mobi_epub(path):
+    """MOBI → EPUB cùng tên trong thư mục tạm; giữ lại để các trang còn đọc được."""
+    stat = path.stat()
+    key = hashlib.md5(f'{path.resolve()}|{stat.st_size}|{stat.st_mtime_ns}'.encode()).hexdigest()
+    target = Path(tempfile.gettempdir()) / 'VotriValley' / 'mobi' / key / f'{path.stem}.epub'
+    if not target.exists():
+        target.parent.mkdir(parents=True, exist_ok=True)
+        args = [find_calibre(), str(path), str(target), '--no-default-epub-cover']
+        r = subprocess.run(args, capture_output=True, stdin=subprocess.DEVNULL,
+                           creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+        if r.returncode or not target.exists():
+            target.unlink(missing_ok=True)
+            raise ValueError(f'{path.name}: Calibre không đọc được file này.')
+    return target
 
 
 def page_name(page):
@@ -428,7 +450,7 @@ def find_calibre():
     path = calibre_path()
     if path:
         return path
-    raise RuntimeError('Xuất AZW3 cần cài Calibre (miễn phí, tại calibre-ebook.com).')
+    raise RuntimeError('AZW3 / MOBI cần cài Calibre (miễn phí, tại calibre-ebook.com).')
 
 
 CALIBRE_PAGE = 'https://calibre-ebook.com/download_windows'
@@ -447,13 +469,16 @@ def install_calibre():
 
 
 def write_azw3(path, cbz, title, rtl):
+    """AZW3 hoặc MOBI, tùy đuôi file."""
     args = [find_calibre(), str(cbz), str(path), '--no-process', '--dont-add-comic-pages-to-toc', '--title', title]
+    if Path(path).suffix == '.mobi':
+        args += ['--mobi-file-type', 'both']
     if rtl:
         args.append('--right2left')
     r = subprocess.run(args, capture_output=True, stdin=subprocess.DEVNULL,
                        creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
     if r.returncode or not Path(path).exists():
-        raise RuntimeError('Calibre không xuất được AZW3: ' + r.stderr.decode('utf-8', 'replace')[-400:])
+        raise RuntimeError(f'Calibre không xuất được {Path(path).suffix[1:].upper()}: ' + r.stderr.decode('utf-8', 'replace')[-400:])
 
 
 def write_cbc(path, pages, title, rtl, marks):
@@ -482,7 +507,7 @@ def convert(pages, outdir, title, formats, o, cover=None, progress=lambda m, p: 
         raise ValueError('Chưa có ảnh nào.')
     if not formats:
         raise ValueError('Chưa chọn định dạng đầu ra.')
-    if 'azw3' in formats:
+    if 'azw3' in formats or 'mobi' in formats:
         find_calibre()
     name = re.sub(r'[\\/:*?"<>|]+', ' ', title).strip(' .') or 'Truyện'
     outdir = Path(outdir)
@@ -520,7 +545,7 @@ def export(done, outdir, name, title, formats, rtl, tmp, progress, marks=()):
     for n, kind in enumerate(formats):
         progress(f'Đang tạo {kind.upper()}...', 85 + 14 * n / len(formats))
         out = free(outdir, name, '.' + kind)
-        if kind == 'azw3':
+        if kind in ('azw3', 'mobi'):
             if len(marks) > 1:
                 source = Path(tmp) / 'azw3.cbc'
                 write_cbc(source, done, title, rtl, marks)
@@ -545,7 +570,7 @@ def merge(books, outdir, title, formats, mode=KEEP_VOLUME, volume=0, art=None, r
         raise ValueError('Chưa chọn định dạng đầu ra.')
     if mode != KEEP_VOLUME and not art:
         raise ValueError('Chưa chọn ảnh bìa mới.')
-    if 'azw3' in formats:
+    if 'azw3' in formats or 'mobi' in formats:
         find_calibre()
     volumes = [collect([b]) for b in books]
     for book, pages in zip(books, volumes):
