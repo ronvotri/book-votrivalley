@@ -32,7 +32,7 @@ private val ENTRIES = listOf(
     Entry(R.drawable.hub_comics, "VotriValley Comics", "Ảnh, PDF → ebook truyện tranh", "Images, PDF → comic ebooks",
         "vn.votrivalley.comics", "$RELEASES?q=comics&expanded=true",
         "comics-v", "VotriValleyComics-Android.apk"),
-    Entry(R.drawable.hub_reader, "VotriValley Reader", "Đọc sách, truyện và nhớ chỗ đang đọc", "Read books and comics, keeps your place",
+    Entry(R.drawable.hub_reader, "VotriValley Reader", "Ebook → đọc audio", "Ebooks → read aloud",
         "vn.votrivalley.reader", "$RELEASES?q=reader&expanded=true",
         "reader-v", "VotriValley-Reader-Android.apk"),
     Entry(R.drawable.hub_cleaner, "VotriValley RemoveAD", "Lọc ảnh quảng cáo trong truyện", "Remove ad images from comics",
