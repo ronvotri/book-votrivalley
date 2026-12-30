@@ -147,6 +147,9 @@ const speech = (() => {
       if (!queue.length) { at = 1; return next(); }
     }
     highlight(queue[at]);
+    // nhớ chỗ đang nghe để lần sau nghe tiếp
+    now.book.heard = { at: now.at, i: at, text: queue[at].text.slice(0, 60) };
+    putBook(now.book);
     say(queue[at].text);
   }
 
@@ -194,6 +197,7 @@ const speech = (() => {
   }
 
   function stop() {
+    $('readhere').hidden = true;
     if (!on) return;
     on = paused = false;
     setSleep(0);
@@ -202,19 +206,93 @@ const speech = (() => {
     panel();
   }
 
+  const short = text => (text.length > 60 ? `${text.slice(0, 60)}…` : text);
+  const onScreen = piece => {
+    const range = piece && rangeOf(piece);
+    if (!range) return false;
+    const view = $('view').getBoundingClientRect(), box = range.getBoundingClientRect();
+    return box.bottom > view.top + 10 && box.top < view.bottom - 10;
+  };
+
+  // bắt đầu đọc từ câu thứ index của chương đang mở
+  function begin(index) {
+    queue = pieces();
+    at = Math.max(0, Math.min(index, queue.length - 1));
+    on = true;
+    paused = false;
+    $('readhere').hidden = true;
+    panel();
+    silence();
+    next();
+  }
+
+  const indexOfPiece = piece => pieces().findIndex(p => p.node === piece.node && p.start === piece.start);
+
+  function ask(text, yes, yesDo, no, noDo) {
+    $('rh-text').textContent = text;
+    $('rh-yes').textContent = yes;
+    $('rh-no').textContent = no;
+    $('rh-yes').onclick = () => { $('readhere').hidden = true; yesDo(); };
+    $('rh-no').onclick = () => { $('readhere').hidden = true; if (noDo) noDo(); };
+    $('readhere').hidden = false;
+  }
+
   async function start() {
     const book = now;
     await ready();
     if (now !== book || !now || on) return;
     queue = pieces();
     const top = $('view').getBoundingClientRect().top;
-    at = Math.max(0, queue.findIndex(p => { const r = rangeOf(p); return r && r.getBoundingClientRect().bottom > top + 10; }));
-    on = true;
-    paused = false;
-    panel();
-    silence();
-    next();
+    const here = Math.max(0, queue.findIndex(p => { const r = rangeOf(p); return r && r.getBoundingClientRect().bottom > top + 10; }));
+    const heard = now.book.heard;
+    if (!heard) return begin(here);
+    if (heard.at === now.at && onScreen(queue[heard.i])) return begin(heard.i);
+    ask(T(`Lần trước bạn nghe tới: “${short(heard.text)}”`, `Last time you listened up to: “${short(heard.text)}”`),
+      T('Nghe tiếp chỗ đó', 'Continue there'), async () => {
+        if (now.at !== heard.at) await go(heard.at, 0);
+        if (now === book) begin(heard.i);
+      }, T('Nghe từ trang này', 'Start from this page'), () => begin(here));
   }
+
+  // câu nằm dưới ngón tay
+  function pieceAt(x, y) {
+    return pieces().find(piece => {
+      const box = piece.node.getBoundingClientRect();
+      if (y < box.top - 4 || y > box.bottom + 4) return false;
+      const range = rangeOf(piece);
+      return !!range && [...range.getClientRects()].some(r => x >= r.left - 4 && x <= r.right + 4 && y >= r.top - 4 && y <= r.bottom + 4);
+    });
+  }
+
+  // chạm vào một câu: hỏi có đọc từ đó không. Trả về true nếu cú chạm đã được dùng.
+  function tap(x, y) {
+    if (!now || now.data.kind !== 'text') return false;
+    const open = !$('readhere').hidden;
+    $('readhere').hidden = true;
+    const piece = pieceAt(x, y);
+    if (!piece) return open;
+    const use = () => { const i = indexOfPiece(piece); if (i >= 0) begin(i); };
+    if (on) {
+      const current = queue[Math.min(at, queue.length - 1)];
+      ask(T(`Đang đọc ở: “${short(current ? current.text : '')}”. Chuyển sang “${short(piece.text)}”?`, `Reading at: “${short(current ? current.text : '')}”. Jump to “${short(piece.text)}”?`),
+        T('▶ Đọc chỗ mới', '▶ Read there'), use, T('Giữ chỗ cũ', 'Stay'));
+    } else ask(`“${short(piece.text)}”`, T('▶ Đọc từ đây', '▶ Read from here'), use, T('Đóng', 'Close'));
+    return true;
+  }
+
+  // đang bôi đen: nút ▶ đọc luôn từ câu đó
+  $('sel-read').onpointerdown = e => e.preventDefault();
+  $('sel-read').onclick = async () => {
+    const selection = window.getSelection();
+    if (!selection.rangeCount) return;
+    const rect = selection.getRangeAt(0).getClientRects()[0];
+    const piece = rect && pieceAt(rect.left + 2, rect.top + rect.height / 2);
+    selection.removeAllRanges();
+    $('selbar').hidden = true;
+    await ready();
+    const i = piece ? indexOfPiece(piece) : -1;
+    if (i >= 0) begin(i);
+  };
 
   // tạm dừng rồi phát lại thì đọc lại đúng đoạn đang dở
   function pause() {
@@ -248,5 +326,5 @@ const speech = (() => {
     else if ((command === 'pause') !== paused) pause();
   };
 
-  return { ready, best, start, stop, pause, skip, restart, sleep, get on() { return on; }, get paused() { return paused; } };
+  return { tap, ready, best, start, stop, pause, skip, restart, sleep, get on() { return on; }, get paused() { return paused; } };
 })();
