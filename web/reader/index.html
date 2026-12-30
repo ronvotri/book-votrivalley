@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data: blob:; connect-src 'self' https://cdn.jsdelivr.net blob: data:; worker-src 'self' blob: https://cdn.jsdelivr.net; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>VotriValley Reader</title>
+<link rel="icon" href="../hub_books.png">
+<link rel="apple-touch-icon" href="../hub_books.png">
+<link rel="stylesheet" href="../style.css?v=8">
+<link rel="stylesheet" href="reader.css?v=1">
+</head>
+<body data-app="reader">
+<main id="library">
+  <header>
+    <div class="top">
+      <img src="../logo.png" alt="VotriValley" class="logo">
+      <div class="links"><button type="button" class="soft" id="ui">🌐 EN</button><button type="button" class="soft" id="discord">Discord</button><button type="button" class="soft" id="donate">💜 Donate</button></div>
+    </div>
+    <h1>VotriValley Reader <img src="cat.png" alt="" class="cat"></h1>
+    <p class="note" data-en="Read EPUB, PDF, TXT and CBZ. Your place is saved on this device.">Đọc EPUB, PDF, TXT, CBZ. Đọc đến đâu được lưu ngay trên máy này.</p>
+  </header>
+  <label class="add" for="files" data-en="＋ Add books">＋ Thêm sách</label>
+  <input type="file" id="files" multiple hidden>
+  <p id="message" class="note"></p>
+  <h2 data-en="My shelf">Tủ sách</h2>
+  <div id="shelf"></div>
+  <div class="row">
+    <button type="button" class="soft" id="export" data-en="Export progress">Xuất tiến trình</button>
+    <label class="soft" for="import" data-en="Import progress">Nhập tiến trình</label>
+    <input type="file" id="import" accept=".json,application/json" hidden>
+  </div>
+  <p class="hint" data-en="Books stay on this device and are never uploaded. Clearing browser data removes them.">Sách nằm trên máy của bạn, không tải lên đâu cả. Xóa dữ liệu trình duyệt thì tủ sách cũng mất.</p>
+</main>
+
+<section id="reader" hidden>
+  <div class="bar top-bar">
+    <button type="button" id="back">←</button>
+    <span id="title"></span>
+    <button type="button" id="mark">🔖</button>
+    <button type="button" id="tocopen">☰</button>
+    <button type="button" id="setopen">Aa</button>
+  </div>
+  <div id="view" tabindex="-1"><div id="content"></div></div>
+  <div class="bar bottom-bar">
+    <button type="button" id="prev">‹</button>
+    <input type="range" id="slider" min="0" max="1000" value="0">
+    <span id="where"></span>
+    <button type="button" id="next">›</button>
+  </div>
+</section>
+
+<dialog id="toc">
+  <h2 data-en="Contents">Mục lục</h2>
+  <div id="tocmarks"></div>
+  <div id="toclist"></div>
+  <div class="row"><button type="button" class="soft" id="tocclose" data-en="Close">Đóng</button></div>
+</dialog>
+<dialog id="settings">
+  <h2 data-en="Reading">Cách đọc</h2>
+  <div class="row"><button type="button" class="soft" id="smaller">A−</button><button type="button" class="soft" id="bigger">A+</button></div>
+  <div class="row"><select id="font"><option value="serif" data-en="Serif">Chữ có chân</option><option value="sans" data-en="Sans-serif">Chữ không chân</option></select></div>
+  <div class="row"><select id="theme"><option value="light" data-en="White">Nền trắng</option><option value="sepia" data-en="Sepia">Nền vàng</option><option value="dark" data-en="Dark">Nền tối</option><option value="eink" data-en="E-ink">Máy e-ink (trắng đen)</option></select></div>
+  <div class="row"><select id="fit"><option value="page" data-en="Comics: fit page">Truyện: vừa trang</option><option value="width" data-en="Comics: fit width">Truyện: vừa chiều ngang</option></select></div>
+  <div class="row"><select id="direction"><option value="ltr" data-en="Left to right">Lật trái → phải</option><option value="rtl" data-en="Right to left (manga)">Lật phải → trái (manga)</option></select></div>
+  <div class="row"><button type="button" class="soft" id="setclose" data-en="Close">Đóng</button></div>
+</dialog>
+<dialog id="news">
+  <h2 data-en="🆕 What's new">🆕 Có gì mới</h2>
+  <ul><li data-en="First version of VotriValley Reader">Bản đầu tiên của VotriValley Reader</li></ul>
+  <div class="row"><button type="button" class="soft" id="gotit" data-en="Got it">Đã hiểu</button></div>
+</dialog>
+<dialog id="support">
+  <h2 data-en="💜 SUPPORT MY PROJECTS">💜 ỦNG HỘ CÁC DỰ ÁN CỦA MÌNH</h2>
+  <p data-en="All my projects stay free.">Mọi dự án mình làm vẫn sẽ miễn phí.</p>
+  <p data-en="If you like what I am doing and want to help me find more time to build, fix bugs and start new projects, you can support me here:">Nhưng nếu bạn thích những gì mình đang làm và muốn giúp mình có thêm thời gian để phát triển, sửa lỗi và làm thêm nhiều dự án mới, bạn có thể ủng hộ tại:</p>
+  <img src="../donate_qr.png" alt="Vietcombank QR">
+  <p><b>Vietcombank · Le Ngoc Hung<br>0161000887445</b></p>
+  <div class="row"><button type="button" class="soft" id="copy" data-en="Copy account number">Chép số tài khoản</button><button type="button" class="soft" id="close" data-en="Close">Đóng</button></div>
+</dialog>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/legacy/build/pdf.min.js"></script>
+<script src="../shell.js?v=1"></script>
+<script src="books.js?v=1"></script>
+<script src="app.js?v=1"></script>
+<script src="../apps.js?v=4" data-app="reader" data-base="../"></script>
+</body>
+</html>
