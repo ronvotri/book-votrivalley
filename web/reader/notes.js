@@ -4,7 +4,7 @@ const notes = (() => {
   let picked = null;   // đoạn đang bôi đen
   let editing = null;  // mục đang sửa
 
-  const list = () => (now.book.notes ||= []);
+  const list = () => now.book.notes || (now.book.notes = []);
 
   // vị trí của một điểm trong chữ của cả chương
   function offset(node, at) {
