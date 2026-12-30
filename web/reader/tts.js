@@ -25,6 +25,17 @@ const speech = (() => {
       label: /-x-|^[a-z]{2}[-_]/i.test(v.name) ? T(`Giọng ${i + 1}`, `Voice ${i + 1}`) : base(v.name).replace(/^Microsoft\s+|\s+Online$/g, '') }));
   }
 
+  // Trình duyệt nạp danh sách giọng chậm: hỏi trước một lần, và khi cần thì đợi tối đa 2 giây
+  if (!android) window.speechSynthesis?.getVoices();
+  const ready = () => new Promise(resolve => {
+    if (android || !window.speechSynthesis || window.speechSynthesis.getVoices().length) return resolve();
+    let waited = 0;
+    const check = setInterval(() => {
+      waited += 100;
+      if (window.speechSynthesis.getVoices().length || waited >= 2000) { clearInterval(check); resolve(); }
+    }, 100);
+  });
+
   function pick(lang) {
     const mine = best(lang);
     return mine.find(v => v.name === prefs.voice) || mine[0];
@@ -109,7 +120,7 @@ const speech = (() => {
     const voice = pick(lang);
     if (!voice) {
       stop();
-      alert(T('Máy chưa có giọng tiếng Việt. Android: Cài đặt → Chuyển văn bản thành giọng nói. iPhone: Cài đặt → Trợ năng → Nội dung được đọc → Giọng nói → Tiếng Việt.',
+      alert(T('Máy chưa có giọng tiếng Việt. Windows: mở bằng Microsoft Edge, hoặc Cài đặt → Thời gian & Ngôn ngữ → Giọng nói → Thêm giọng → Tiếng Việt. Android: Cài đặt → Chuyển văn bản thành giọng nói. iPhone: Cài đặt → Trợ năng → Nội dung được đọc → Giọng nói → Tiếng Việt.',
         'No voice for this language. Add one in your device settings under text-to-speech / spoken content.'));
       return;
     }
@@ -191,7 +202,10 @@ const speech = (() => {
     panel();
   }
 
-  function start() {
+  async function start() {
+    const book = now;
+    await ready();
+    if (now !== book || !now || on) return;
     queue = pieces();
     const top = $('view').getBoundingClientRect().top;
     at = Math.max(0, queue.findIndex(p => { const r = rangeOf(p); return r && r.getBoundingClientRect().bottom > top + 10; }));
@@ -234,5 +248,5 @@ const speech = (() => {
     else if ((command === 'pause') !== paused) pause();
   };
 
-  return { best, start, stop, pause, skip, restart, sleep, get on() { return on; }, get paused() { return paused; } };
+  return { ready, best, start, stop, pause, skip, restart, sleep, get on() { return on; }, get paused() { return paused; } };
 })();

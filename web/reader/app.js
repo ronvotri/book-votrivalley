@@ -390,7 +390,7 @@ function voiceList() {
   $('voicehint').textContent = list.length > 1 ? '' : T('Máy này mới có một giọng tiếng Việt. Trên máy tính, mở bằng Microsoft Edge sẽ có thêm giọng tự nhiên. Trên Android, tải thêm trong Cài đặt → Chuyển văn bản thành giọng nói.',
     'This device has only one Vietnamese voice. On a computer, Microsoft Edge offers more natural ones. On Android, add voices under Settings → Text-to-speech.');
 }
-$('p-voice').onclick = () => { voiceList(); $('voicedlg').showModal(); };
+$('p-voice').onclick = async () => { await speech.ready(); voiceList(); $('voicedlg').showModal(); };
 $('voiceclose').onclick = () => $('voicedlg').close();
 
 function change(update) {
