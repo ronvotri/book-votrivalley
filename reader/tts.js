@@ -4,7 +4,7 @@ const speech = (() => {
   const marks = /[ăâđêôơưàảãáạằẳẵắặầẩẫấậèẻẽéẹềểễếệìỉĩíịòỏõóọồổỗốộờởỡớợùủũúụừửữứựỳỷỹýỵ]/i;
   // giọng nghe tự nhiên hơn thì đứng trước
   const better = name => (/natural|neural|online/i.test(name) ? 3 : /enhanced|premium|nâng cao|network/i.test(name) ? 2 : /google/i.test(name) ? 1 : 0);
-  let queue = [], at = 0, on = false, turn = 0;
+  let queue = [], at = 0, on = false, paused = false, turn = 0;
 
   const voices = () => {
     const list = android ? JSON.parse(window.Android.voices()) : (window.speechSynthesis?.getVoices() || []).map(v => ({ name: v.name, lang: v.lang, raw: v }));
@@ -58,11 +58,12 @@ const speech = (() => {
   }
 
   async function next() {
-    if (!on || !now) return;
+    if (!on || paused || !now) return;
     if (at >= queue.length) {
       if (now.at + 1 >= now.data.count) return stop();
       await go(now.at + 1, 0);
       if (!on || !now) return;
+      if (paused) { queue = pieces(); at = 0; return; }
       queue = pieces();
       at = 0;
       if (!queue.length) { at = 1; return next(); }
@@ -79,13 +80,20 @@ const speech = (() => {
     else window.speechSynthesis?.cancel();
   }
 
+  // thanh phát: nút phát/tạm dừng đổi hình theo trạng thái
+  function panel() {
+    $('player').hidden = !on;
+    $('p-play').textContent = paused ? '▶' : '⏸';
+    $('p-rate').textContent = `${prefs.rate || 1}×`;
+    $('listen').classList.toggle('on', on);
+  }
+
   function stop() {
     if (!on) return;
-    on = false;
+    on = paused = false;
     silence();
     highlight(null);
-    $('listen').classList.remove('on');
-    $('listen').textContent = '🔊';
+    panel();
   }
 
   function start() {
@@ -93,14 +101,37 @@ const speech = (() => {
     const top = $('view').getBoundingClientRect().top;
     at = Math.max(0, queue.findIndex(p => p.node.getBoundingClientRect().bottom > top + 10));
     on = true;
-    $('listen').classList.add('on');
-    $('listen').textContent = '⏸';
+    paused = false;
+    panel();
     silence();
     next();
   }
 
-  // đổi giọng, tốc độ hoặc nhảy trang khi đang đọc thì đọc lại từ chỗ đang đứng
-  const restart = () => { if (on) { stop(); start(); } };
+  // tạm dừng rồi phát lại thì đọc lại đúng đoạn đang dở
+  function pause() {
+    if (!on) return;
+    paused = !paused;
+    panel();
+    if (paused) silence();
+    else next();
+  }
 
-  return { voices, start, stop, restart, toggle: () => (on ? stop() : start()), get on() { return on; } };
+  function skip(step) {
+    if (!on) return;
+    silence();
+    at = Math.max(0, Math.min(queue.length, at + step));
+    if (paused) {
+      at = Math.min(at, queue.length - 1);
+      highlight(queue[at]?.node);
+      queue[at]?.node.scrollIntoView({ block: 'center' });
+    } else next();
+  }
+
+  // đổi giọng hoặc tốc độ khi đang đọc thì đọc lại đoạn đang đứng
+  const restart = () => {
+    panel();
+    if (on && !paused) { silence(); next(); }
+  };
+
+  return { voices, start, stop, pause, skip, restart, get on() { return on; }, get paused() { return paused; } };
 })();

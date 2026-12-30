@@ -26,10 +26,11 @@
   <h2 data-en="My shelf">Tủ sách</h2>
   <div id="shelf"></div>
   <div class="row">
-    <button type="button" class="soft" id="export" data-en="Export progress">Xuất tiến trình</button>
-    <label class="soft" for="import" data-en="Import progress">Nhập tiến trình</label>
+    <button type="button" class="soft" id="export" data-en="Back up my place">💾 Lưu chỗ đang đọc</button>
+    <label class="soft" for="import" data-en="Restore on this device">📂 Lấy lại chỗ đã lưu</label>
     <input type="file" id="import" accept=".json,application/json" hidden>
   </div>
+  <p class="hint" data-en="To continue on another device: save here, send that file over, add the same book there, then restore. The file holds your place and bookmarks, not the book.">Muốn đọc tiếp ở máy khác: bấm Lưu, gửi file đó sang, thêm đúng cuốn sách ấy bên máy kia rồi bấm Lấy lại. File chỉ ghi bạn đọc đến đâu và dấu trang, không chứa sách.</p>
   <p class="hint" data-en="Books stay on this device and are never uploaded. Clearing browser data removes them.">Sách nằm trên máy của bạn, không tải lên đâu cả. Xóa dữ liệu trình duyệt thì tủ sách cũng mất.</p>
 </main>
 
@@ -43,6 +44,13 @@
     <button type="button" id="setopen">Aa</button>
   </div>
   <div id="view" tabindex="-1"><div id="content"></div></div>
+  <div id="player" hidden>
+    <button type="button" id="p-back" title="Lùi một đoạn">⏮</button>
+    <button type="button" id="p-play" title="Phát / tạm dừng">⏸</button>
+    <button type="button" id="p-fwd" title="Tới một đoạn">⏭</button>
+    <button type="button" id="p-stop" title="Dừng hẳn">⏹</button>
+    <button type="button" id="p-rate" title="Tốc độ đọc">1×</button>
+  </div>
   <div class="bar bottom-bar">
     <button type="button" id="prev">‹</button>
     <input type="range" id="slider" min="0" max="1000" value="0">
@@ -65,7 +73,7 @@
   <div class="row"><select id="fit"><option value="page" data-en="Comics: fit page">Truyện: vừa trang</option><option value="width" data-en="Comics: fit width">Truyện: vừa chiều ngang</option></select></div>
   <div class="row"><select id="direction"><option value="ltr" data-en="Left to right">Lật trái → phải</option><option value="rtl" data-en="Right to left (manga)">Lật phải → trái (manga)</option></select></div>
   <div class="row"><select id="voice"></select></div>
-  <div class="row"><select id="rate"><option value="0.8" data-en="Voice speed: slow">Tốc độ đọc: chậm</option><option value="1" data-en="Voice speed: normal">Tốc độ đọc: vừa</option><option value="1.25" data-en="Voice speed: fast">Tốc độ đọc: nhanh</option><option value="1.5" data-en="Voice speed: very fast">Tốc độ đọc: rất nhanh</option></select></div>
+  <div class="row"><select id="rate"><option value="0.8" data-en="Voice speed: slow">Tốc độ đọc: chậm</option><option value="1" data-en="Voice speed: normal">Tốc độ đọc: vừa</option><option value="1.25" data-en="Voice speed: fast">Tốc độ đọc: nhanh</option><option value="1.5" data-en="Voice speed: very fast">Tốc độ đọc: rất nhanh</option><option value="2" data-en="Voice speed: 2×">Tốc độ đọc: gấp đôi</option></select></div>
   <div class="row"><button type="button" class="soft" id="setclose" data-en="Close">Đóng</button></div>
 </dialog>
 <dialog id="news">
