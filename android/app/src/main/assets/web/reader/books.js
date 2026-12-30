@@ -222,7 +222,7 @@ async function cbz(file) {
 
 async function pdf(file) {
   pdfjsLib.GlobalWorkerOptions.workerSrc = window.Android ? '../lib/pdf.worker.min.js'
-    : 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/legacy/build/pdf.worker.min.js';
+    : 'https://cdn.jsdelivr.net/npm/pdfjs-dist@2.16.105/legacy/build/pdf.worker.min.js';
   const data = await file.arrayBuffer();
   // isEvalSupported: false để file PDF lạ không chạy được mã
   const doc = await pdfjsLib.getDocument({ data, isEvalSupported: false }).promise;
