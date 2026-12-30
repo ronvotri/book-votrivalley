@@ -364,9 +364,9 @@ $('mark').onclick = () => {
 };
 $('tocclose').onclick = () => $('toc').close();
 $('setopen').onclick = () => {
-  const list = speech.voices().filter(v => /^(vi|en)/i.test(v.lang));
+  const list = speech.best('vi');
   $('voice').replaceChildren(new Option(T('Giọng đọc: tự chọn giọng hay nhất', 'Voice: best available'), ''),
-    ...list.map(v => new Option(`${v.name} (${v.lang})`, v.name)));
+    ...list.map(v => new Option(v.label, v.name)));
   $('voice').value = list.some(v => v.name === prefs.voice) ? prefs.voice : '';
   $('rate').value = String(prefs.rate || 1);
   $('settings').showModal();
