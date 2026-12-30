@@ -375,6 +375,24 @@ $('voice').onchange = () => { prefs.voice = $('voice').value; savePrefs(); speec
 $('rate').onchange = () => { prefs.rate = Number($('rate').value); savePrefs(); speech.restart(); };
 $('setclose').onclick = () => $('settings').close();
 
+// chọn giọng ngay trên thanh phát, bấm là đọc lại câu đang đứng bằng giọng mới
+function voiceList() {
+  const list = speech.best('vi');
+  const chosen = list.some(v => v.name === prefs.voice) ? prefs.voice : '';
+  $('voicelist').replaceChildren(...[{ name: '', label: T('Tự chọn giọng hay nhất', 'Best available') }, ...list].map(v => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = v.label;
+    button.className = v.name === chosen ? 'on' : '';
+    button.onclick = () => { prefs.voice = v.name; savePrefs(); voiceList(); speech.restart(); };
+    return button;
+  }));
+  $('voicehint').textContent = list.length > 1 ? '' : T('Máy này mới có một giọng tiếng Việt. Trên máy tính, mở bằng Microsoft Edge sẽ có thêm giọng tự nhiên. Trên Android, tải thêm trong Cài đặt → Chuyển văn bản thành giọng nói.',
+    'This device has only one Vietnamese voice. On a computer, Microsoft Edge offers more natural ones. On Android, add voices under Settings → Text-to-speech.');
+}
+$('p-voice').onclick = () => { voiceList(); $('voicedlg').showModal(); };
+$('voiceclose').onclick = () => $('voicedlg').close();
+
 function change(update) {
   const where = position();
   update();

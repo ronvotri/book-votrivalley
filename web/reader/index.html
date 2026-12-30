@@ -8,7 +8,7 @@
 <link rel="icon" href="../hub_reader.png">
 <link rel="apple-touch-icon" href="../hub_reader.png">
 <link rel="stylesheet" href="../style.css?v=8">
-<link rel="stylesheet" href="reader.css?v=3">
+<link rel="stylesheet" href="reader.css?v=4">
 </head>
 <body data-app="reader">
 <main id="library">
@@ -52,6 +52,7 @@
     <button type="button" id="p-play" title="Phát / tạm dừng">⏸</button>
     <button type="button" id="p-fwd" title="Tới một đoạn">⏭</button>
     <button type="button" id="p-stop" title="Dừng hẳn">⏹</button>
+    <button type="button" id="p-voice" title="Đổi giọng đọc">🗣</button>
     <button type="button" id="p-rate" title="Tốc độ đọc">1×</button>
     <button type="button" id="p-sleep" title="Hẹn giờ tắt">⏲</button>
   </div>
@@ -69,6 +70,13 @@
   </nav>
   <div id="selbar" hidden><button type="button" data-color="yellow" title="Tô vàng"></button><button type="button" data-color="green" title="Tô xanh"></button><button type="button" data-color="pink" title="Tô hồng"></button><button type="button" title="Ghi chú">📝</button></div>
 </section>
+
+<dialog id="voicedlg">
+  <h2 data-en="Choose a voice">Chọn giọng đọc</h2>
+  <div id="voicelist"></div>
+  <p class="hint" id="voicehint"></p>
+  <div class="row"><button type="button" class="soft" id="voiceclose" data-en="Close">Đóng</button></div>
+</dialog>
 
 <dialog id="notedlg">
   <blockquote id="quote"></blockquote>
@@ -112,7 +120,7 @@
 <script src="../shell.js?v=1"></script>
 <script src="books.js?v=1"></script>
 <script src="tts.js?v=2"></script>
-<script src="app.js?v=2"></script>
+<script src="app.js?v=3"></script>
 <script src="notes.js?v=1"></script>
 <script src="../apps.js?v=4" data-app="reader" data-base="../"></script>
 </body>
