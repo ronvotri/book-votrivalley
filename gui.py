@@ -125,7 +125,7 @@ def _window():
         button = soft(d, 'Chép số tài khoản', copy, width=220)
         button.pack(pady=8)
 
-    NEWS = '• RemoveAD và DownPic đã có app Android'
+    NEWS = '• Xuất và nhập MOBI'
     NEWS_ID = capnhat.VERSION  # đổi mỗi lần có tin mới
 
     def show_news():
