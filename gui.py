@@ -21,7 +21,7 @@ import update
 BG, CARD, FIELD, LINE = '#F5E8DA', '#FDF6EC', '#E9EBD5', '#EADCCB'
 GREEN, GREEN_HOVER, INK, SOFT = '#2F7A45', '#256338', '#3B2A24', '#F9F0E3'
 NAME = 'VotriValley DownPic'
-VERSION = '1.4'
+VERSION = '1.5'
 ASSETS = Path(getattr(sys, '_MEIPASS', Path(__file__).parent)) / 'assets'
 DATA = Path(os.environ.get('APPDATA', Path.home())) / 'VotriDownloader' / 'data.json'
 LANG = ['vi']
@@ -85,7 +85,7 @@ class App(ctk.CTk):
         self.build()
         self.after(100, self.pump)
         update.watch(self, NAME, 'downpic-v', 'VotriValley-DownPic.exe', VERSION, LANG[0] == 'en', lambda: bool(self.job))
-        self.after(600, lambda: update.news(self, 'downpic', VERSION, T('• RemoveAD và DownPic đã có app Android', '• RemoveAD and DownPic now have Android apps'), LANG[0] == 'en'))
+        self.after(600, lambda: update.news(self, 'downpic', VERSION, '', LANG[0] == 'en'))
 
     def font(self, size=14, weight='normal'):
         return ctk.CTkFont('Segoe UI', size, weight)

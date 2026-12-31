@@ -54,7 +54,7 @@ class MainActivity : Shell() {
     override val appName = "VotriValley DownPic"
     override val tagPrefix = "downpic-v"
     override val apkName = "VotriValley-DownPic-Android.apk"
-    override fun news() = t("• RemoveAD và DownPic đã có app Android", "• RemoveAD and DownPic now have Android apps")
+    override fun news() = t("• Thêm VotriValley Reader vào bộ app", "• VotriValley Reader joins the app set")
 
     lateinit var urls: android.widget.EditText
     lateinit var status: TextView
