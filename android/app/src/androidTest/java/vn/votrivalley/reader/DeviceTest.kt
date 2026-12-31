@@ -85,6 +85,27 @@ class DeviceTest {
         }
     }
 
+    @Test fun readsWithNeuralVoice() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            var ready = ""
+            for (i in 1..60) {
+                Thread.sleep(500)
+                ready = eval(scenario, "typeof speech + '-' + document.readyState")
+                if (ready == "object-complete") break
+            }
+            assertEquals("object-complete", ready)
+            eval(scenario, "window.__said = 0; window.ttsDone = function (id) { window.__said = id; }; " +
+                "Android.speak('Chiều xuống chậm trên con đường làng.', '" + NEURAL + "', 1, 7)")
+            var result = ""
+            for (i in 1..180) {
+                Thread.sleep(1000)
+                result = eval(scenario, "Android.neuralInfo() + ' | ' + window.__said")
+                if (result.startsWith("error") || result.endsWith("| 7")) break
+            }
+            assertEquals(result, true, result.startsWith("ok ") && result.endsWith("| 7"))
+        }
+    }
+
     @Test fun addsAndOpensBooks() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             var ready = ""

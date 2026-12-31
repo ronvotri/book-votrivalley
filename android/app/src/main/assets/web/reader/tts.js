@@ -3,7 +3,7 @@ const speech = (() => {
   const android = !!window.Android?.speak;
   const marks = /[ăâđêôơưàảãáạằẳẵắặầẩẫấậèẻẽéẹềểễếệìỉĩíịòỏõóọồổỗốộờởỡớợùủũúụừửữứựỳỷỹýỵ]/i;
   // giọng nghe tự nhiên hơn thì đứng trước
-  const better = name => (/natural|neural|online/i.test(name) ? 3 : /enhanced|premium|nâng cao|network/i.test(name) ? 2 : /google/i.test(name) ? 1 : 0);
+  const better = name => (/thử nghiệm/.test(name) ? 4 : /natural|neural|online/i.test(name) ? 3 : /enhanced|premium|nâng cao|network/i.test(name) ? 2 : /google/i.test(name) ? 1 : 0);
   let queue = [], at = 0, on = false, paused = false, turn = 0;
   let timer = null, until = 0, mode = 0;  // hẹn giờ tắt: số phút hoặc 'chapter'
 
@@ -126,7 +126,11 @@ const speech = (() => {
     }
     const done = () => { if (on && mine === turn) { at += 1; next(); } };
     window.ttsDone = id => { if (id === mine) done(); };
-    if (android) return window.Android.speak(text, voice.name, prefs.rate || 1, mine);
+    if (android) {
+      window.Android.speak(text, voice.name, prefs.rate || 1, mine);
+      if (window.Android.prepare) window.Android.prepare(queue[at + 1]?.text || '', voice.name, prefs.rate || 1);
+      return;
+    }
     const u = new SpeechSynthesisUtterance(text);
     Object.assign(u, { voice: voice.raw, lang: voice.lang, rate: prefs.rate || 1, onend: done, onerror: e => { if (e.error !== 'interrupted' && e.error !== 'canceled') done(); } });
     window.current = u;  // giữ tham chiếu, không thì Chrome quên gọi onend

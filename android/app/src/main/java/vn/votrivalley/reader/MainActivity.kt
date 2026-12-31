@@ -17,6 +17,7 @@ import android.speech.tts.UtteranceProgressListener
 import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
+import android.widget.Toast
 import android.webkit.ConsoleMessage
 import android.webkit.JavascriptInterface
 import android.webkit.ValueCallback
@@ -53,6 +54,11 @@ class MainActivity : Activity() {
     @Volatile private var listening = false
     private var tts: TextToSpeech? = null
     @Volatile private var voiceReady = false
+    private val neural by lazy {
+        NeuralVoice(applicationContext, { spoken("$it") }) { error ->
+            runOnUiThread { Toast.makeText(this, "Giọng mới lỗi: $error", Toast.LENGTH_LONG).show() }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -128,6 +134,7 @@ class MainActivity : Activity() {
     override fun onDestroy() {
         PlayerService.control = null
         stopService(Intent(this, PlayerService::class.java))
+        neural.stop()
         tts?.shutdown()
         super.onDestroy()
     }
@@ -137,6 +144,8 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun voices(): String {
             val list = JSONArray()
+            if (neural.available()) list.put(JSONObject().put("name", NEURAL).put("lang", "vi-VN"))
+            val own = list.length()
             if (voiceReady) try {
                 for (v in tts?.voices.orEmpty()) {
                     if (v.locale.language !in listOf("vi", "en") || TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED in v.features) continue
@@ -144,7 +153,7 @@ class MainActivity : Activity() {
                     list.put(JSONObject().put("name", name).put("lang", v.locale.toLanguageTag()))
                 }
                 // máy không kê danh sách giọng thì vẫn cho đọc bằng giọng mặc định của ngôn ngữ
-                if (list.length() == 0 && (tts?.isLanguageAvailable(Locale("vi", "VN")) ?: -1) >= 0)
+                if (list.length() == own && (tts?.isLanguageAvailable(Locale("vi", "VN")) ?: -1) >= 0)
                     list.put(JSONObject().put("name", "Mặc định").put("lang", "vi-VN"))
             } catch (e: Exception) {
                 // bộ đọc lỗi thì coi như không có giọng
@@ -154,6 +163,12 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun speak(text: String, voice: String, rate: Float, id: Int) {
+            if (voice == NEURAL) {
+                tts?.stop()
+                neural.speak(text, rate, id)
+                return
+            }
+            neural.stop()
             val engine = tts ?: return
             val wanted = voice.removeSuffix(" · network")
             val found = try { engine.voices?.firstOrNull { it.name == wanted } } catch (e: Exception) { null }
@@ -184,8 +199,18 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun stopSpeaking() {
+            neural.stop()
             tts?.stop()
         }
+
+        /** Tạo trước tiếng của câu sắp đọc. */
+        @JavascriptInterface
+        fun prepare(text: String, voice: String, rate: Float) {
+            if (voice == NEURAL) neural.prepare(text, rate)
+        }
+
+        @JavascriptInterface
+        fun neuralInfo(): String = neural.info
 
         @JavascriptInterface
         fun reading(on: Boolean) = runOnUiThread {

@@ -16,6 +16,8 @@ jobs:
           curl -sSfLO https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js
           curl -sSfLO https://cdn.jsdelivr.net/npm/pdfjs-dist@2.16.105/legacy/build/pdf.min.js
           curl -sSfLO https://cdn.jsdelivr.net/npm/pdfjs-dist@2.16.105/legacy/build/pdf.worker.min.js
+      - name: Lấy giọng đọc
+        run: pip install -q onnx && python tools/giong.py
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
@@ -41,6 +43,8 @@ jobs:
           curl -sSfLO https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js
           curl -sSfLO https://cdn.jsdelivr.net/npm/pdfjs-dist@2.16.105/legacy/build/pdf.min.js
           curl -sSfLO https://cdn.jsdelivr.net/npm/pdfjs-dist@2.16.105/legacy/build/pdf.worker.min.js
+      - name: Lấy giọng đọc
+        run: pip install -q onnx && python tools/giong.py
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
