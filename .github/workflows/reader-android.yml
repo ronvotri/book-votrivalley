@@ -59,4 +59,4 @@ jobs:
           api-level: 30
           arch: x86_64
           working-directory: android
-          script: gradle --no-daemon connectedDebugAndroidTest > device.log 2>&1 || { grep -E "^e. |error:|FAILED|What went wrong|Error|Exception" device.log | head -9 | sed 's/^/::error::/'; grep -rhA6 '<failure' app/build/outputs/androidTest-results | head -12 | tr '\n' ' ' | sed 's/^/::error::/'; echo; exit 1; }
+          script: gradle --no-daemon connectedDebugAndroidTest > device.log 2>&1 || { grep -E "^e. |error:|FAILED|What went wrong|Error|Exception" device.log | head -9 | sed 's/^/::error::/'; grep -rhA6 '<failure' app/build/outputs/androidTest-results | head -12 | tr '\n' ' ' | sed 's/^/::error::/'; echo; adb logcat -d | grep -E "sherpa|FATAL EXCEPTION|AndroidRuntime|F DEBUG|F libc|AssertionError|neural|Abort message" | grep -v " D " | tail -25 | cut -c30-330 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}' | sed 's/^/::error::/'; echo; exit 1; }
