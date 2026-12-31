@@ -1,0 +1,17 @@
+name: Đăng giọng đọc
+on:
+  push:
+    tags: ['giong-*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Đăng bản phát hành
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl -sSfL https://www.apache.org/licenses/LICENSE-2.0.txt -o LICENSE-Apache-2.0.txt
+          gh release create "$GITHUB_REF_NAME" vi-ngochuyen-thunghiem.onnx vi-ngochuyen-thunghiem.onnx.json nghe-thu-ngochuyen.wav README.md LICENSE-Apache-2.0.txt --repo "$GITHUB_REPOSITORY" --title "Giọng Ngọc Huyền ${GITHUB_REF_NAME##*-v} (thử nghiệm)" --prerelease --latest=false --notes-file README.md
