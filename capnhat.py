@@ -2,7 +2,7 @@
 import hashlib, json, os, re, subprocess, sys, tempfile, urllib.request, zipfile
 from pathlib import Path
 
-VERSION = '1.7'
+VERSION = '1.8'
 REPO = 'ronvotri/book-votrivalley'
 ASSET = 'VotriValleyBooks-Windows.zip'
 EXE = 'Votri Valley Books.exe'

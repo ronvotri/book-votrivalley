@@ -140,7 +140,7 @@ def _window():
         if data.get('seen') == capnhat.VERSION:
             return
         d = dialog('🆕 Có gì mới', 280)
-        ctk.CTkLabel(d, text='• RemoveAD và DownPic đã có app Android', font=font(15), text_color=INK,
+        ctk.CTkLabel(d, text='• Xuất và nhập MOBI', font=font(15), text_color=INK,
                      justify='left').pack(anchor='w', padx=28)
 
         def close():
