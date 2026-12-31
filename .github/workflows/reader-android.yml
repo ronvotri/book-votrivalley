@@ -1,7 +1,7 @@
 name: Reader APK
 on:
   push:
-    paths: ['android/**', '.github/workflows/reader-android.yml']
+    paths: ['android/**', 'tools/**', '.github/workflows/reader-android.yml']
   workflow_dispatch:
 permissions:
   contents: read
