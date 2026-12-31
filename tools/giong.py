@@ -23,6 +23,8 @@ for dictionary in (out / 'espeak-ng-data').glob('*_dict'):
 config = json.load(open('model.json', encoding='utf-8'))
 with open(out / 'tokens.txt', 'w', encoding='utf-8') as tokens:
     for symbol, ids in config['phoneme_id_map'].items():
+        if len(symbol) != 1:  # ký hiệu ghép (aɪ, oʊ...) thư viện không nhận, tiếng Việt không dùng
+            continue
         tokens.write(f'{symbol} {ids[0]}\\n')
 model = onnx.load('model.onnx')
 for key, value in {'model_type': 'vits', 'comment': 'piper', 'language': 'Vietnamese', 'voice': 'vi',
