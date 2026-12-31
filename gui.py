@@ -22,7 +22,7 @@ BG, CARD, FIELD, LINE = '#F5E8DA', '#FDF6EC', '#E9EBD5', '#EADCCB'
 GREEN, GREEN_HOVER, INK, SOFT = '#2F7A45', '#256338', '#3B2A24', '#F9F0E3'
 RED, RED_HOVER = '#B4533C', '#94412E'
 NAME = 'VotriValley RemoveAD'
-VERSION = '1.4'
+VERSION = '1.5'
 ASSETS = Path(getattr(sys, '_MEIPASS', Path(__file__).parent)) / 'assets'
 DATA = Path(os.environ.get('APPDATA', Path.home())) / 'VotriAdCleaner' / 'data.json'
 PAGE, COLUMNS = 40, 5
@@ -129,7 +129,7 @@ class App(ctk.CTk):
         self.build()
         self.after(100, self.poll)
         update.watch(self, NAME, 'removead-v', 'VotriValley-RemoveAD.exe', VERSION, LANG[0] == 'en', lambda: self.busy)
-        self.after(600, lambda: update.news(self, 'removead', VERSION, T('• RemoveAD và DownPic đã có app Android', '• RemoveAD and DownPic now have Android apps'), LANG[0] == 'en'))
+        self.after(600, lambda: update.news(self, 'removead', VERSION, '', LANG[0] == 'en'))
 
     def font(self, size=14, weight='normal'):
         return ctk.CTkFont('Segoe UI', size, weight)

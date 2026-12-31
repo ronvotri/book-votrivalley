@@ -132,6 +132,8 @@ def watch(window, name, prefix, asset, version, english, busy):
 
 def news(window, app, version, lines, english):
     """Bảng Có gì mới, hiện một lần sau mỗi bản cập nhật."""
+    if not lines:
+        return
     seen = Path(os.environ.get('APPDATA', Path.home())) / 'VotriValley' / f'seen_{app}.txt'
     if seen.is_file() and seen.read_text(encoding='utf-8') == version:
         return

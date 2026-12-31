@@ -25,7 +25,7 @@ class MainActivity : Shell() {
     override val appName = "VotriValley RemoveAD"
     override val tagPrefix = "removead-v"
     override val apkName = "VotriValley-RemoveAD-Android.apk"
-    override fun news() = t("• RemoveAD và DownPic đã có app Android", "• RemoveAD and DownPic now have Android apps")
+    override fun news() = t("• Thêm VotriValley Reader vào bộ app", "• VotriValley Reader joins the app set")
 
     private lateinit var chosen: TextView
     private lateinit var status: TextView
