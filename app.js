@@ -185,6 +185,6 @@ $('sections').onchange = () => localStorage.setItem('sections', $('sections').va
 
 // bảng "Có gì mới": hiện một lần sau mỗi bản cập nhật
 const VERSION = '1.8';
-if (localStorage.getItem('seen') !== VERSION) $('news').showModal?.();
+if ($('news').querySelector('li') && localStorage.getItem('seen') !== VERSION) $('news').showModal?.();
 $('gotit').onclick = () => $('news').close();
 $('news').onclose = () => localStorage.setItem('seen', VERSION);
