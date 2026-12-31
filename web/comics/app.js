@@ -283,7 +283,7 @@ $('go').onclick = async () => {
 // hiện một lần sau mỗi bản cập nhật
 const VERSION = '1.7';
 const NEWS_ID = VERSION;  // đổi mỗi lần có tin mới
-if (localStorage.getItem('comics.seen') !== NEWS_ID) $('news').showModal();
+if ($('news').querySelector('li') && localStorage.getItem('comics.seen') !== NEWS_ID) $('news').showModal();
 $('seen').onclick = () => $('news').close();
 $('news').addEventListener('close', () => localStorage.setItem('comics.seen', NEWS_ID));
 
