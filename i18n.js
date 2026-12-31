@@ -20,6 +20,7 @@ const EN = {
     'If you like what I am doing and want to help me find more time to build, fix bugs and start new projects, you can support me here:',
   'Thêm giao diện Tiếng Việt / English': 'New Vietnamese / English interface',
   'Nút VotriValley Apps ở góc phải trên': 'VotriValley Apps button in the top right corner', 'Mèo mới cho DownPic và RemoveAD': 'New cats for DownPic and RemoveAD',
+  'Thêm VotriValley Reader vào bộ app': 'VotriValley Reader joins the app set',
   'RemoveAD và DownPic có bản web, dùng được trên iPhone': 'RemoveAD and DownPic now have web versions that work on iPhone', 'Bấm “Tải về” là tải luôn file': '“Download” now fetches the file directly',
   'Icon mới': 'New icon',
   'Ghép sách: chia phần theo tập hoặc đọc liền': 'Merge: split into parts by volume or read continuously',

@@ -3,6 +3,7 @@ const UI = localStorage.getItem('ui') === 'en' ? 'en' : 'vi';
 const EN = {
   '🆕 Có gì mới': "🆕 What's new", 'Đã hiểu': 'Got it',
   'Nút VotriValley Apps ở góc phải trên': 'VotriValley Apps button in the top right corner', 'Mèo mới cho DownPic và RemoveAD': 'New cats for DownPic and RemoveAD',
+  'Thêm VotriValley Reader vào bộ app': 'VotriValley Reader joins the app set',
   'RemoveAD và DownPic có bản web, dùng được trên iPhone': 'RemoveAD and DownPic now have web versions that work on iPhone', 'Bấm “Tải về” là tải luôn file': '“Download” now fetches the file directly',
   'Icon mới': 'New icon', 'Chia tập thông minh': 'Smart split', 'Chia tập thông minh: gợi ý số tập mỗi file cho truyện dài': 'Smart split: suggests volumes per file for long series',
   'Chia nhỏ giúp máy đọc sách mở và lật trang nhanh hơn.': 'Smaller files open and turn pages faster on e-readers.',
